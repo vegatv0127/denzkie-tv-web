@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Details — Denzkie TV</title>
@@ -31,9 +31,19 @@
       background: var(--m3-background); color: var(--m3-on-background);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh; overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
     button, a { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+
+    /* DESKTOP TOP BAR (hidden on mobile) */
+    .desktop-topbar { display: none; }
 
     .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
     .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
@@ -54,7 +64,10 @@
       position: absolute; top: 14px; left: 14px; z-index: 10;
       width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center;
       color: var(--m3-primary); background: rgba(0,0,0,0.38); backdrop-filter: blur(8px);
+      transition: background 0.16s ease, transform 0.14s ease;
     }
+    .info-back-btn:hover { background: rgba(0,0,0,0.62); }
+    .info-back-btn:active { transform: scale(0.92); }
 
     .info-body { padding: 0 20px; background: var(--m3-background); }
     .info-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
@@ -111,6 +124,7 @@
       position: relative; z-index: 2; width: 34px; height: 34px; border-radius: 17px;
       background: rgba(0,0,0,0.58); border: 1px solid rgba(255,255,255,0.28);
       backdrop-filter: blur(6px); display: grid; place-items: center; color: #fff;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
     .ep-card:hover .ep-thumb-play { transform: scale(1.1); background: var(--m3-primary); color: var(--m3-on-primary); border-color: transparent; }
     .ep-thumb-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.22); z-index: 3; }
@@ -134,7 +148,7 @@
     .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.16); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; margin: 0 auto 12px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* FLOATING GLASS TAB BAR */
+    /* FLOATING GLASS TAB BAR (MOBILE) */
     .glass-bar-overlay {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
       padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
@@ -157,9 +171,115 @@
       color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
     }
     .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
+
+    /* DESKTOP UPGRADE (>= 960px) MATCHING INDEX.HTML */
+    @media (min-width: 960px) {
+      .glass-bar-overlay { display: none; }
+      .desktop-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        height: 72px;
+        padding: 0 48px;
+        z-index: 45;
+        background: rgba(14, 14, 16, 0.78);
+        backdrop-filter: blur(26px) saturate(1.4);
+        -webkit-backdrop-filter: blur(26px) saturate(1.4);
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        box-shadow: 0 10px 34px rgba(0,0,0,0.42);
+      }
+      .desktop-left { display: flex; align-items: center; gap: 28px; }
+      .desktop-brand {
+        display: inline-flex; align-items: center; gap: 11px;
+        font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; color: #fff;
+        text-decoration: none;
+      }
+      .desktop-brand img {
+        width: 34px; height: 34px; border-radius: 10px; object-fit: cover;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      }
+      .desktop-nav {
+        display: flex; align-items: center; gap: 4px;
+        padding: 4px; border-radius: 999px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.08);
+        backdrop-filter: blur(16px);
+      }
+      .desktop-tab {
+        padding: 8px 18px; border-radius: 999px;
+        font-size: 0.88rem; font-weight: 600;
+        color: rgba(255,255,255,0.68);
+        text-decoration: none;
+        transition: background 0.18s ease, color 0.18s ease;
+      }
+      .desktop-tab:hover { color: #fff; background: rgba(255,255,255,0.07); }
+      .desktop-right { display: flex; align-items: center; gap: 12px; }
+      .desktop-provider-pill {
+        display: inline-flex; align-items: center; gap: 9px;
+        height: 40px; padding: 0 14px; border-radius: 999px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: #fff; font-size: 0.85rem; font-weight: 600;
+        max-width: 240px; text-decoration: none;
+      }
+      .desktop-provider-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.65); flex-shrink: 0;
+      }
+      .desktop-provider-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .desktop-search-trigger {
+        display: inline-flex; align-items: center; gap: 9px;
+        height: 40px; padding: 0 15px; border-radius: 999px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: rgba(255,255,255,0.86); font-size: 0.85rem; font-weight: 500;
+        text-decoration: none;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+      .desktop-search-trigger:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); color: #fff; }
+      .desktop-kbd {
+        font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+        background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.72);
+      }
+
+      .info-page { padding-top: 88px; padding-bottom: 64px; }
+      .info-hero { height: 380px; border-radius: 24px; }
+    }
+    @media (min-width: 1360px) {
+      .desktop-topbar { padding: 0 64px; }
+    }
   </style>
 </head>
 <body>
+  <header class="desktop-topbar">
+    <div class="desktop-left">
+      <a class="desktop-brand" href="/?tab=home">
+        <img src="/logo.png" alt="Denzkie TV" />
+        <span>Denzkie TV</span>
+      </a>
+      <nav class="desktop-nav" aria-label="Desktop navigation">
+        <a class="desktop-tab" href="/?tab=home">Home</a>
+        <a class="desktop-tab" href="/?tab=search">Search</a>
+        <a class="desktop-tab" href="/?tab=library">Library</a>
+        <a class="desktop-tab" href="/?tab=settings">Settings</a>
+      </nav>
+    </div>
+    <div class="desktop-right">
+      <a class="desktop-provider-pill" href="/?tab=settings" title="Provider Settings">
+        <span class="desktop-provider-dot"></span>
+        <span class="desktop-provider-label" id="desktopProviderLabel">Loading...</span>
+      </a>
+      <a class="desktop-search-trigger" href="/?tab=search" aria-label="Quick Search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Search</span>
+        <span class="desktop-kbd">/</span>
+      </a>
+    </div>
+  </header>
+
   <main class="info-page" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
@@ -187,7 +307,15 @@
   </nav>
 
   <script>
-    const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+    const DEFAULT_SOURCE = 'https://github.com/Zenda-Cross/vega-providers.git';
+    const OLD_SOURCES = [
+      'https://github.com/vegatv0127/vegatv-providers',
+      'https://github.com/vegatv0127/vegatv-providers.git',
+    ];
+    const storedSource = localStorage.getItem('denzkie_source');
+    if (storedSource && OLD_SOURCES.includes(storedSource.replace(/\/+$/, ''))) {
+      localStorage.removeItem('denzkie_source');
+    }
 
     const qp = new URLSearchParams(location.search);
     const state = {
@@ -245,14 +373,17 @@
     }
     function goBack() {
       if (history.length > 1 && document.referrer.includes(location.host)) history.back();
-      else location.href = '/';
+      else location.href = '/?tab=home';
     }
 
     async function loadDetailPage() {
       if (state.loaded) return;
       state.loaded = true;
+      const desktopLabel = document.getElementById('desktopProviderLabel');
+      if (desktopLabel) desktopLabel.textContent = state.provider || 'Provider';
+
       if (!state.link || !state.provider) {
-        document.getElementById('detailRoot').innerHTML = '<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px;">Missing title information.</p><a class="btn-pill" href="/">Go Home</a></div>';
+        document.getElementById('detailRoot').innerHTML = '<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px;">Missing title information.</p><a class="btn-pill" href="/?tab=home">Go Home</a></div>';
         return;
       }
       try {
@@ -262,11 +393,20 @@
         ]);
         const provObj = (provData.providers || []).find(p => p.value === state.provider);
         state.providerName = provObj?.display_name || state.provider;
+        if (desktopLabel) desktopLabel.textContent = state.providerName;
+
         state.meta = metaData.meta;
         document.title = `${state.meta.title || state.fallbackTitle || 'Details'} — Denzkie TV`;
 
-        const item = { provider: state.provider, link: state.link, title: state.meta.title || state.fallbackTitle, image: state.meta.poster || state.meta.image || state.fallbackImage };
-        const hist = getStore('denzkie_history').filter(x => x.link !== item.link);
+        const item = {
+          provider: state.provider,
+          link: state.link,
+          title: state.meta.title || state.fallbackTitle,
+          image: state.meta.poster || state.meta.image || state.fallbackImage,
+        };
+        const hist = getStore('denzkie_history').filter(
+          x => !(x.link === item.link && (x.provider || state.provider) === state.provider)
+        );
         hist.unshift(item);
         setStore('denzkie_history', hist.slice(0, 40));
         renderDetail();
@@ -281,7 +421,9 @@
       const poster = meta.poster || meta.image || state.fallbackImage;
       const backdrop = meta.background || meta.image || meta.poster || state.fallbackImage;
       const title = meta.title || state.fallbackTitle || 'Unknown title';
-      const inWatch = getStore('denzkie_watchlist').some(x => x.link === state.link);
+      const inWatch = getStore('denzkie_watchlist').some(
+        x => x.link === state.link && (x.provider || state.provider) === state.provider
+      );
       const chips = [meta.year, meta.runtime, meta.type, ...(meta.genres || []), ...(meta.tags || [])].filter(Boolean).slice(0, 6);
       const rating = meta.rating ? String(meta.rating).replace(/\s*\/\s*10$/i, '').trim() : '';
 
@@ -323,11 +465,13 @@
         </div>`;
 
       const bImg = document.getElementById('infoBackdropImg');
-      bImg.onload = () => {
+      const syncBackdropMode = () => {
         const isPortrait = bImg.naturalHeight > bImg.naturalWidth * 1.05;
         bImg.classList.toggle('poster-blur', isPortrait);
         document.getElementById('infoPosterCenter').classList.toggle('show', isPortrait);
       };
+      bImg.onload = syncBackdropMode;
+      if (bImg.complete && bImg.naturalWidth) syncBackdropMode();
       renderActivePack();
     }
 
@@ -337,10 +481,17 @@
     }
     function toggleWatchlist() {
       const meta = state.meta;
-      const item = { provider: state.provider, link: state.link, title: meta.title || state.fallbackTitle, image: meta.poster || meta.image || state.fallbackImage };
+      const item = {
+        provider: state.provider,
+        link: state.link,
+        title: meta.title || state.fallbackTitle,
+        image: meta.poster || meta.image || state.fallbackImage,
+      };
       let list = getStore('denzkie_watchlist');
-      const exists = list.some(x => x.link === item.link);
-      list = exists ? list.filter(x => x.link !== item.link) : [item, ...list];
+      const exists = list.some(x => x.link === item.link && (x.provider || state.provider) === state.provider);
+      list = exists
+        ? list.filter(x => !(x.link === item.link && (x.provider || state.provider) === state.provider))
+        : [item, ...list];
       setStore('denzkie_watchlist', list);
       renderDetail();
     }
@@ -424,6 +575,14 @@
         source: state.source,
       }).toString()}`;
     }
+
+    document.addEventListener('keydown', e => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (e.key === '/' && tag !== 'input' && tag !== 'textarea') {
+        e.preventDefault();
+        location.href = '/?tab=search';
+      }
+    });
 
     applySavedSeed();
     loadDetailPage();
