@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Details — Denzkie TV</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <style>
+    :root {
+      --m3-primary: #FFFFFF;
+      --m3-on-primary: #17100F;
+      --m3-background: #0F0F0F;
+      --m3-surface-low: #1A1A1A;
+      --m3-surface-container: #242424;
+      --m3-surface-high: #303030;
+      --m3-on-background: #F5F0EF;
+      --m3-on-surface: #F5F0EF;
+      --m3-on-surface-variant: #D4CBC9;
+      --m3-error: #F2B8B5;
+      --glass-border: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--m3-background); color: var(--m3-on-background);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh; overflow-x: hidden;
+    }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
+    .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
+    .info-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .info-backdrop.poster-blur { filter: blur(18px); transform: scale(1.08); opacity: 0.75; }
+    .info-gradient {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.1) 56%, var(--m3-background) 100%);
+    }
+    .info-poster-center {
+      position: absolute; top: 56px; bottom: 20px; left: 0; right: 0;
+      display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 3;
+    }
+    .info-poster-center.show { display: flex; }
+    .info-poster-center img { height: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
+
+    .info-back-btn {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center;
+      color: var(--m3-primary); background: rgba(0,0,0,0.38); backdrop-filter: blur(8px);
+    }
+
+    .info-body { padding: 0 20px; background: var(--m3-background); }
+    .info-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    .info-logo { max-height: 64px; max-width: 220px; object-fit: contain; }
+    .info-title { font-size: clamp(1.35rem, 3.5vw, 1.9rem); font-weight: 800; line-height: 1.18; }
+    .info-rating { display: flex; align-items: baseline; flex-shrink: 0; }
+    .info-rating strong { font-size: 1.55rem; font-weight: 800; }
+    .info-rating span { font-size: 0.95rem; font-weight: 700; color: var(--m3-on-surface-variant); }
+
+    .compact-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+    .compact-chip { background: #171717; color: var(--m3-primary); border-radius: 8px; padding: 5px 9px; font-size: 0.78rem; font-weight: 700; }
+
+    .synopsis-head { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+    .synopsis-head h3 { font-size: 1.2rem; font-weight: 700; }
+    .synopsis-provider { font-size: 0.85rem; font-weight: 700; color: var(--m3-primary); }
+    .synopsis-text { margin-top: 10px; color: var(--m3-on-surface-variant); font-size: 0.92rem; line-height: 1.55; }
+    .synopsis-text.clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .read-more-link { color: var(--m3-primary); font-size: 0.84rem; font-weight: 700; margin-top: 6px; display: inline-block; }
+
+    .info-action-row { display: flex; margin-top: 18px; gap: 4px; }
+    .info-action-btn {
+      flex: 1; min-height: 74px; padding: 8px 4px; border-radius: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px;
+      color: var(--m3-primary); text-decoration: none; transition: background 0.14s ease;
+    }
+    .info-action-btn:hover { background: rgba(255,255,255,0.06); }
+    .info-action-btn span { font-size: 0.78rem; font-weight: 700; color: var(--m3-on-surface-variant); }
+
+    .section-kicker { font-size: 0.92rem; font-weight: 700; color: var(--m3-on-background); margin: 20px 0 10px; }
+    .season-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+    .season-pill {
+      padding: 8px 16px; border-radius: 18px; background: var(--m3-surface-container);
+      color: var(--m3-on-surface-variant); font-size: 0.85rem; font-weight: 700;
+    }
+    .season-pill:hover { background: var(--m3-surface-high); color: var(--m3-on-surface); }
+    .season-pill.active { background: var(--m3-primary); color: var(--m3-on-primary); }
+
+    .ep-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .ep-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 10px 12px; border-radius: 18px; background: var(--m3-surface-low);
+      border: 1px solid rgba(255,255,255,0.07); cursor: pointer; transition: background 0.15s ease, transform 0.14s ease;
+    }
+    .ep-card:hover { background: var(--m3-surface-container); border-color: rgba(255,255,255,0.16); }
+    .ep-card.watched { border-left: 3.5px solid var(--m3-primary); }
+
+    .ep-thumb-wrap {
+      position: relative; width: 116px; aspect-ratio: 16/9; border-radius: 12px;
+      overflow: hidden; background: var(--m3-surface-container); flex-shrink: 0; display: grid; place-items: center;
+    }
+    @media (min-width: 640px) { .ep-thumb-wrap { width: 136px; } }
+    .ep-thumb-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ep-thumb-play {
+      position: relative; z-index: 2; width: 34px; height: 34px; border-radius: 17px;
+      background: rgba(0,0,0,0.58); border: 1px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(6px); display: grid; place-items: center; color: #fff;
+    }
+    .ep-card:hover .ep-thumb-play { transform: scale(1.1); background: var(--m3-primary); color: var(--m3-on-primary); border-color: transparent; }
+    .ep-thumb-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.22); z-index: 3; }
+    .ep-thumb-bar-fill { height: 100%; width: 65%; background: var(--m3-primary); }
+
+    .ep-info { flex: 1; min-width: 0; }
+    .ep-title { font-size: 0.94rem; font-weight: 700; color: var(--m3-on-surface); line-height: 1.28; }
+    .ep-resume-chip {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px;
+      border-radius: 8px; background: var(--m3-surface-high); color: var(--m3-primary); font-size: 0.72rem; font-weight: 700;
+    }
+    .ep-desc { font-size: 0.78rem; color: var(--m3-on-surface-variant); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ep-play-btn {
+      width: 44px; height: 44px; border-radius: 22px; flex-shrink: 0;
+      background: var(--m3-primary); color: var(--m3-on-primary); display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+
+    .btn-pill { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--m3-primary); color: var(--m3-on-primary); font-weight: 700; text-decoration: none; }
+    .status { text-align: center; padding: 48px 16px; color: var(--m3-on-surface-variant); }
+    .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.16); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* FLOATING GLASS TAB BAR */
+    .glass-bar-overlay {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex; justify-content: center; pointer-events: none;
+    }
+    .glass-bar {
+      pointer-events: auto; position: relative; display: flex; align-items: center;
+      width: min(304px, calc(100vw - 32px)); height: 64px; padding: 5px; border-radius: 32px;
+      background: linear-gradient(180deg, rgba(44, 44, 48, 0.56), rgba(22, 22, 26, 0.72));
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border); box-shadow: 0 8px 28px rgba(0,0,0,0.52);
+    }
+    .glass-lens {
+      position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4);
+      border-radius: 27px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.1); pointer-events: none;
+    }
+    .glass-tab {
+      position: relative; z-index: 2; flex: 1; height: 100%; border-radius: 27px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
+    }
+    .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="info-page" id="detailRoot">
+    <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
+  </main>
+
+  <nav class="glass-bar-overlay" aria-label="Main navigation">
+    <div class="glass-bar">
+      <div class="glass-lens"></div>
+      <a class="glass-tab active" href="/?tab=home">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a class="glass-tab" href="/?tab=search">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Search</span>
+      </a>
+      <a class="glass-tab" href="/?tab=library">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+        <span>Library</span>
+      </a>
+      <a class="glass-tab" href="/?tab=settings">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+
+    const qp = new URLSearchParams(location.search);
+    const state = {
+      source: qp.get('source') || localStorage.getItem('denzkie_source') || DEFAULT_SOURCE,
+      provider: qp.get('provider') || localStorage.getItem('denzkie_provider') || '',
+      link: qp.get('link') || '',
+      fallbackTitle: qp.get('title') || '',
+      fallbackImage: qp.get('image') || '',
+      providerName: '',
+      meta: null,
+      loaded: false,
+      activePackIndex: 0,
+      currentQueue: [],
+    };
+
+    const PLAY_SVG_SM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+    const PLAY_SVG_LG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+    const imgUrl = url => url ? `/api/img?url=${encodeURIComponent(url)}` : '/logo.png';
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
+    const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    const isSeasonLabel = s => /\bseason\b|\bseries\b|^s\d+\b/i.test(String(s || ''));
+    const isEpisodeLabel = s => /\b(?:ep|episode)\b|\bs\d+\s*e\d+\b|^e\d+\b/i.test(String(s || ''));
+    const isAudioLabel = s => /\b(?:audio|track|lang|language|voice|dub|dubbed|sub|subbed|original|dual|multi|eng|english|hindi|tamil|telugu|malayalam|kannada|bengali|marathi|punjabi|tagalog|filipino|spanish|espanol|español|french|francais|français|german|deutsch|italian|portuguese|russian|arabic|korean|japanese|chinese|mandarin|cantonese|thai|vietnamese|indonesian|malay|turkish)\b/i.test(String(s || ''));
+
+    function mixHex(c1, c2, amt) {
+      const p = v => [1,3,5].map(i => parseInt(v.slice(i, i+2), 16));
+      const a = p(c1), b = p(c2);
+      return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * amt).toString(16).padStart(2, '0')).join('');
+    }
+    function applySavedSeed() {
+      const p = (localStorage.getItem('denzkie_seed') || '#FFFFFF').toUpperCase();
+      const [r, g, b] = [1,3,5].map(i => parseInt(p.slice(i, i+2), 16));
+      const lum = (r * 299 + g * 587 + b * 114) / 1000;
+      const st = document.documentElement.style;
+      st.setProperty('--m3-primary', p);
+      st.setProperty('--m3-on-primary', lum > 150 ? '#17100F' : '#FFFFFF');
+      st.setProperty('--m3-background', mixHex(p, '#000000', 0.94));
+      st.setProperty('--m3-surface-low', mixHex(p, '#000000', 0.90));
+      st.setProperty('--m3-surface-container', mixHex(p, '#000000', 0.86));
+      st.setProperty('--m3-surface-high', mixHex(p, '#000000', 0.81));
+    }
+    function fmtTime(sec) {
+      sec = Math.floor(sec || 0);
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
+    }
+    async function api(path) {
+      const sep = path.includes('?') ? '&' : '?';
+      const r = await fetch(`${path}${sep}source=${encodeURIComponent(state.source)}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Request failed');
+      return j;
+    }
+    function goBack() {
+      if (history.length > 1 && document.referrer.includes(location.host)) history.back();
+      else location.href = '/';
+    }
+
+    async function loadDetailPage() {
+      if (state.loaded) return;
+      state.loaded = true;
+      if (!state.link || !state.provider) {
+        document.getElementById('detailRoot').innerHTML = '<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px;">Missing title information.</p><a class="btn-pill" href="/">Go Home</a></div>';
+        return;
+      }
+      try {
+        const [provData, metaData] = await Promise.all([
+          api('/api/providers').catch(() => ({ providers: [] })),
+          api(`/api/meta?provider=${encodeURIComponent(state.provider)}&link=${encodeURIComponent(state.link)}`),
+        ]);
+        const provObj = (provData.providers || []).find(p => p.value === state.provider);
+        state.providerName = provObj?.display_name || state.provider;
+        state.meta = metaData.meta;
+        document.title = `${state.meta.title || state.fallbackTitle || 'Details'} — Denzkie TV`;
+
+        const item = { provider: state.provider, link: state.link, title: state.meta.title || state.fallbackTitle, image: state.meta.poster || state.meta.image || state.fallbackImage };
+        const hist = getStore('denzkie_history').filter(x => x.link !== item.link);
+        hist.unshift(item);
+        setStore('denzkie_history', hist.slice(0, 40));
+        renderDetail();
+      } catch (e) {
+        state.loaded = false;
+        document.getElementById('detailRoot').innerHTML = `<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px; color:var(--m3-error);">Failed to load details: ${esc(e.message)}</p><button class="btn-pill" onclick="goBack()">Go back</button></div>`;
+      }
+    }
+
+    function renderDetail() {
+      const meta = state.meta;
+      const poster = meta.poster || meta.image || state.fallbackImage;
+      const backdrop = meta.background || meta.image || meta.poster || state.fallbackImage;
+      const title = meta.title || state.fallbackTitle || 'Unknown title';
+      const inWatch = getStore('denzkie_watchlist').some(x => x.link === state.link);
+      const chips = [meta.year, meta.runtime, meta.type, ...(meta.genres || []), ...(meta.tags || [])].filter(Boolean).slice(0, 6);
+      const rating = meta.rating ? String(meta.rating).replace(/\s*\/\s*10$/i, '').trim() : '';
+
+      const linkList = meta.linkList || [];
+      const hasSeasonNames = linkList.some(g => isSeasonLabel(g.title || g.quality));
+      const hasAudioTabs = !hasSeasonNames && linkList.some(g => isAudioLabel(g.title || g.quality));
+      const packKicker = hasSeasonNames
+        ? '<div class="section-kicker">Seasons</div>'
+        : (hasAudioTabs ? '<div class="section-kicker">Choose audio here:</div>' : '');
+      const packTabs = linkList.length > 1
+        ? `${packKicker}
+           <div class="season-pills">${linkList.map((g, i) =>
+             `<button class="season-pill ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || (hasSeasonNames ? 'Season ' + (i + 1) : (hasAudioTabs ? 'Audio ' + (i + 1) : 'Option ' + (i + 1))))}</button>`
+           ).join('')}</div>` : '';
+
+      document.getElementById('detailRoot').innerHTML = `
+        <div class="info-hero">
+          <img class="info-backdrop" id="infoBackdropImg" src="${imgUrl(backdrop)}" onerror="this.src='/logo.png'" alt="" />
+          <div class="info-gradient"></div>
+          <div class="info-poster-center" id="infoPosterCenter"><img src="${imgUrl(poster)}" onerror="this.src='/logo.png'" alt="" /></div>
+          <button class="info-back-btn" onclick="goBack()" aria-label="Go back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        </div>
+        <div class="info-body">
+          <div class="info-title-row">
+            <div style="flex:1;min-width:0;">${meta.logo ? `<img class="info-logo" src="${imgUrl(meta.logo)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" /><h1 class="info-title" style="display:none;">${esc(title)}</h1>` : `<h1 class="info-title">${esc(title)}</h1>`}</div>
+            ${rating ? `<div class="info-rating"><strong>${esc(rating)}</strong><span>/10</span></div>` : ''}
+          </div>
+          ${chips.length ? `<div class="compact-chips">${chips.map(c => `<span class="compact-chip">${esc(c)}</span>`).join('')}</div>` : ''}
+          <div class="synopsis-head"><h3>Synopsis</h3><span class="synopsis-provider">${esc(state.providerName)}</span></div>
+          <p class="synopsis-text clamped" id="synopsisText">${esc(meta.synopsis || 'No synopsis available.')}</p>
+          <button class="read-more-link" id="readMoreBtn" onclick="toggleSynopsis()">Read more</button>
+          <div class="info-action-row">
+            <a class="info-action-btn" href="/?tab=search&q=${encodeURIComponent(title)}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a>
+            ${meta.trailerUrl ? `<a class="info-action-btn" href="${esc(meta.trailerUrl)}" target="_blank"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Trailer</span></a>` : ''}
+            <button class="info-action-btn" onclick="toggleWatchlist()"><svg width="26" height="26" viewBox="0 0 24 24" fill="${inWatch ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>${inWatch ? 'Saved' : 'Save'}</span></button>
+          </div>
+          ${packTabs}
+          <div id="packContent"></div>
+        </div>`;
+
+      const bImg = document.getElementById('infoBackdropImg');
+      bImg.onload = () => {
+        const isPortrait = bImg.naturalHeight > bImg.naturalWidth * 1.05;
+        bImg.classList.toggle('poster-blur', isPortrait);
+        document.getElementById('infoPosterCenter').classList.toggle('show', isPortrait);
+      };
+      renderActivePack();
+    }
+
+    function toggleSynopsis() {
+      const p = document.getElementById('synopsisText');
+      document.getElementById('readMoreBtn').textContent = p.classList.toggle('clamped') ? 'Read more' : 'Show less';
+    }
+    function toggleWatchlist() {
+      const meta = state.meta;
+      const item = { provider: state.provider, link: state.link, title: meta.title || state.fallbackTitle, image: meta.poster || meta.image || state.fallbackImage };
+      let list = getStore('denzkie_watchlist');
+      const exists = list.some(x => x.link === item.link);
+      list = exists ? list.filter(x => x.link !== item.link) : [item, ...list];
+      setStore('denzkie_watchlist', list);
+      renderDetail();
+    }
+    function selectPack(idx) {
+      state.activePackIndex = idx;
+      document.querySelectorAll('.season-pill').forEach((c, i) => c.classList.toggle('active', i === idx));
+      renderActivePack();
+    }
+    function renderPlayableList(container, items, progMap, heading = '') {
+      container.innerHTML = `${heading ? `<div class="section-kicker">${esc(heading)}</div>` : ''}
+        <div class="ep-list">${items.map((item, idx) => {
+          const saved = progMap[item.link];
+          return `
+            <div class="ep-card ${saved ? 'watched' : ''}" data-idx="${idx}" onclick="openPlayer(Number(this.dataset.idx))">
+              <div class="ep-thumb-wrap">
+                ${item.image ? `<img loading="lazy" src="${imgUrl(item.image)}" onerror="this.remove()" alt="" />` : ''}
+                <div class="ep-thumb-play">${PLAY_SVG_SM}</div>
+                ${saved ? '<div class="ep-thumb-bar"><div class="ep-thumb-bar-fill"></div></div>' : ''}
+              </div>
+              <div class="ep-info">
+                <div class="ep-title">${esc(item.shortTitle || item.title)}</div>
+                ${saved ? `<div class="ep-resume-chip">${PLAY_SVG_SM}<span>Resume ${fmtTime(saved)}</span></div>` : ''}
+                ${item.description ? `<div class="ep-desc">${esc(item.description)}</div>` : ''}
+              </div>
+              <button class="ep-play-btn" aria-label="Play">${PLAY_SVG_LG}</button>
+            </div>`;
+        }).join('')}</div>`;
+    }
+    async function renderActivePack() {
+      const container = document.getElementById('packContent'), meta = state.meta, linkList = meta.linkList || [];
+      const grp = linkList[state.activePackIndex], progMap = getStore('denzkie_progress', {});
+      if (!grp) { container.innerHTML = '<div class="status">No playable links found.</div>'; return; }
+
+      if (grp.directLinks?.length) {
+        const items = grp.directLinks.map(dl => ({
+          provider: state.provider, link: dl.link, type: dl.type || meta.type || 'movie',
+          shortTitle: dl.title || grp.title || 'Play', title: `${meta.title || state.fallbackTitle} — ${dl.title || grp.title || 'Movie'}`,
+          sub: grp.title || '', image: dl.image || meta.background || meta.image || state.fallbackImage, description: dl.description || '',
+        }));
+        state.currentQueue = items;
+        const showAudioHeading =
+          linkList.length <= 1 &&
+          items.length > 1 &&
+          !items.some(it => isEpisodeLabel(it.shortTitle)) &&
+          (isAudioLabel(grp.title || grp.quality) || items.some(it => isAudioLabel(it.shortTitle)));
+        renderPlayableList(container, items, progMap, showAudioHeading ? 'Choose audio here:' : '');
+        return;
+      }
+      if (grp.episodesLink) {
+        container.innerHTML = '<div class="status" style="padding:24px;"><div class="spinner"></div>Loading episodes...</div>';
+        try {
+          const { episodes } = await api(`/api/episodes?provider=${encodeURIComponent(state.provider)}&url=${encodeURIComponent(grp.episodesLink)}`);
+          const items = (episodes || []).map(ep => ({
+            provider: state.provider, link: ep.link, type: meta.type || 'series',
+            shortTitle: ep.title, title: `${meta.title || state.fallbackTitle} — ${ep.title}`,
+            sub: grp.title || '', image: ep.image || meta.background || meta.image || state.fallbackImage, description: ep.description || '',
+          }));
+          state.currentQueue = items;
+          if (!items.length) { container.innerHTML = '<div class="status" style="padding:24px;">No episodes returned.</div>'; return; }
+          renderPlayableList(container, items, progMap);
+        } catch (e) { container.innerHTML = `<div class="status" style="color:var(--m3-error);">${esc(e.message)}</div>`; }
+      }
+    }
+
+    function openPlayer(idx) {
+      const entry = state.currentQueue[idx];
+      if (!entry) return;
+      try {
+        sessionStorage.setItem('denzkie_player_queue', JSON.stringify({
+          backUrl: location.href,
+          items: state.currentQueue
+        }));
+      } catch {}
+
+      location.href = `/player.html?${new URLSearchParams({
+        provider: entry.provider,
+        link: entry.link,
+        type: entry.type,
+        title: entry.title,
+        sub: entry.sub || '',
+        idx: String(idx),
+        source: state.source
+      }).toString()}`;
+    }
+
+    applySavedSeed();
+    loadDetailPage();
+  </script>
+</body>
+</html>
