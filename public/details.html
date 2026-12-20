@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Details — Denzkie TV</title>
@@ -411,10 +411,9 @@
       try {
         sessionStorage.setItem('denzkie_player_queue', JSON.stringify({
           backUrl: location.href,
-          items: state.currentQueue
+          items: state.currentQueue,
         }));
       } catch {}
-
       location.href = `/player.html?${new URLSearchParams({
         provider: entry.provider,
         link: entry.link,
@@ -422,7 +421,7 @@
         title: entry.title,
         sub: entry.sub || '',
         idx: String(idx),
-        source: state.source
+        source: state.source,
       }).toString()}`;
     }
 
