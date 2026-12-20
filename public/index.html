@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Denzkie TV — Web Player</title>
   <link rel="icon" type="image/png" href="/logo.png" />
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
   <style>
     :root {
       --bg: #06070a;
@@ -118,7 +117,6 @@
     .btn-red:hover { box-shadow: 0 8px 24px rgba(239, 35, 60, 0.42); filter: brightness(1.06); }
     .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: #e2e8f0; }
     .btn-ghost:hover { background: var(--surface-3); border-color: var(--border-strong); color: #fff; }
-    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 9px; }
 
     .wrap { max-width: 1340px; margin: 0 auto; padding: 18px 22px 48px; }
 
@@ -245,9 +243,9 @@
     }
     .modal-bg.open { display: flex; }
     .modal {
-      width: 100%; max-width: 920px; max-height: 92vh; overflow-y: auto;
+      width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto;
       background: var(--surface); border: 1px solid var(--border-strong);
-      border-radius: 22px; position: relative;
+      border-radius: 22px; position: relative; padding: 22px;
       box-shadow: 0 28px 80px rgba(0,0,0,0.75);
     }
     .close-x {
@@ -258,88 +256,10 @@
     }
     .close-x:hover { background: var(--red); border-color: var(--red); }
 
-    .detail-hero {
-      position: relative; padding: 28px 24px 22px; overflow: hidden;
-      border-bottom: 1px solid var(--border);
-    }
-    .detail-backdrop {
-      position: absolute; inset: -20px;
-      background-size: cover; background-position: center;
-      filter: blur(26px) saturate(1.25) brightness(0.36);
-      transform: scale(1.1);
-    }
-    .detail-gradient {
-      position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(15,17,24,0.35) 0%, var(--surface) 100%);
-    }
-    .meta-head { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; }
-    .meta-poster {
-      width: 165px; aspect-ratio: 2/3; object-fit: cover; border-radius: 16px;
-      background: #000; border: 1px solid rgba(255,255,255,0.16);
-      box-shadow: 0 14px 36px rgba(0,0,0,0.65);
-    }
-    .meta-info { flex: 1; min-width: 240px; }
-    .meta-info h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); font-weight: 800; margin-bottom: 10px; line-height: 1.18; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .tag {
-      font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;
-    }
-    .tag.rating { background: rgba(234, 179, 8, 0.16); border-color: rgba(234,179,8,0.35); color: #fde047; }
-    .synopsis { color: #cbd5e1; font-size: 0.92rem; line-height: 1.6; margin-bottom: 14px; }
-    .cast-line { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; }
-    .meta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-
-    .detail-body { padding: 20px 24px 24px; }
-    .pack-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .item-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 13px;
-      background: var(--surface-2); border: 1px solid var(--border);
-      margin-bottom: 8px; transition: border-color 0.15s ease;
-    }
-    .item-row:hover { border-color: rgba(239, 35, 60, 0.45); }
-    .item-row.watched { border-left: 3px solid var(--red); }
-    .ep-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; }
-    .ep-thumb { width: 88px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: #000; flex-shrink: 0; }
-    .ep-desc { font-size: 0.78rem; color: var(--muted); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-    .player-shell { padding: 18px 20px 22px; }
-    .player-top {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding-right: 44px; margin-bottom: 12px;
-    }
-    .player-title { font-size: 1.05rem; font-weight: 800; }
-    .player-sub { font-size: 0.78rem; color: var(--muted); }
-    .video-box {
-      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 66vh;
-      background: #000; border-radius: 16px; overflow: hidden;
-      border: 1px solid var(--border); margin-bottom: 14px;
-    }
-    video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
-    .video-loading {
-      position: absolute; inset: 0; z-index: 3;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      background: rgba(6, 7, 10, 0.72); color: #e2e8f0; font-size: 0.88rem; pointer-events: none;
-    }
-    .video-loading.show { display: flex; }
-
-    .player-toolbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 10px 14px; border-radius: 14px;
-      background: var(--surface-2); border: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .server-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .player-note { font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-
     @media (max-width: 640px) {
       .topbar { padding: 10px 14px; }
       .wrap { padding: 14px 14px 40px; }
       .grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
-      .detail-hero, .detail-body { padding: 16px; }
-      .meta-poster { width: 120px; }
     }
   </style>
 </head>
@@ -377,62 +297,8 @@
     <div class="infinite-status" id="infiniteStatus" style="display:none;"></div>
   </main>
 
-  <div class="modal-bg" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
-    <div class="modal">
-      <button class="close-x" onclick="closeModal('detailModal')">✕</button>
-      <div id="detailBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="playerModal" onclick="if(event.target===this) closePlayer()">
-    <div class="modal" style="max-width:1020px;">
-      <button class="close-x" onclick="closePlayer()">✕</button>
-      <div class="player-shell">
-        <div class="player-top">
-          <div>
-            <div class="player-title" id="playerTitle"></div>
-            <div class="player-sub" id="playerSub"></div>
-          </div>
-          <div class="toolbar-group">
-            <button class="btn btn-red btn-sm" id="nextEpBtn" style="display:none;" onclick="playNextEpisode()">Next Episode &#9654;</button>
-          </div>
-        </div>
-
-        <div class="video-box">
-          <video id="videoEl" controls playsinline autoplay></video>
-          <div class="video-loading" id="videoLoading">
-            <div class="spinner"></div>
-            <span id="videoLoadingText">Loading stream...</span>
-          </div>
-        </div>
-
-        <div class="player-toolbar">
-          <div class="toolbar-group">
-            <button class="btn btn-ghost btn-sm" onclick="seekBy(-10)">-10s</button>
-            <button class="btn btn-ghost btn-sm" onclick="seekBy(10)">+10s</button>
-            <button class="btn btn-ghost btn-sm" onclick="toggleFullscreen()">Fullscreen</button>
-          </div>
-          <div class="toolbar-group">
-            <select class="select" id="qualitySelect" style="padding:5px 9px; font-size:0.8rem; display:none;" onchange="onQualityChange()"></select>
-            <select class="select" id="speedSelect" style="padding:5px 9px; font-size:0.8rem;" onchange="onSpeedChange()">
-              <option value="0.5">0.5x</option>
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="server-pills" id="serverPills"></div>
-        <div class="player-note" id="playerNote"></div>
-      </div>
-    </div>
-  </div>
-
   <div class="modal-bg" id="sourceModal" onclick="if(event.target===this) closeModal('sourceModal')">
-    <div class="modal" style="max-width:540px; padding:22px;">
+    <div class="modal">
       <button class="close-x" onclick="closeModal('sourceModal')">✕</button>
       <h3 style="margin-bottom:8px;">Provider Source URL</h3>
       <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
@@ -448,43 +314,39 @@
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/Zenda-Cross/vega-providers.git';
+    const qp = new URLSearchParams(location.search);
+    const initialTabParam = (qp.get('tab') || '').toLowerCase();
+    const initialQueryParam = (qp.get('q') || '').trim();
+    const initialSourceParam = (qp.get('source') || '').trim();
+
+    if (initialSourceParam) {
+      localStorage.setItem('denzkie_source', initialSourceParam);
+    }
+
+    const mappedInitialTab =
+      (initialTabParam === 'library' || initialTabParam === 'watchlist') ? 'watchlist' :
+      (initialTabParam === 'history') ? 'history' : 'browse';
+
     const state = {
-      source: localStorage.getItem('denzkie_source') || DEFAULT_SOURCE,
+      source: initialSourceParam || localStorage.getItem('denzkie_source') || DEFAULT_SOURCE,
       providers: [],
       provider: localStorage.getItem('denzkie_provider') || '',
       catalog: [],
       filter: '',
       filterTitle: 'Latest',
-      query: '',
+      query: initialQueryParam,
       page: 1,
       posts: [],
       renderedItems: [],
       seenLinks: new Set(),
       hasMore: true,
       loadingMore: false,
-      tab: 'browse',
-      hls: null,
-      currentStreams: [],
-      triedStreams: new Set(),
-      currentQueue: [],
-      currentQueueIndex: -1,
-      currentPlayKey: '',
-      currentMeta: null,
-      currentEpisodes: [],
-      activePackIndex: 0,
+      tab: mappedInitialTab,
     };
 
     const imgUrl = url => url ? `/api/img?url=${encodeURIComponent(url)}` : '/logo.png';
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
-    const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-
-    function setVideoLoading(show, msg = 'Loading stream...') {
-      const el = document.getElementById('videoLoading');
-      if (!el) return;
-      if (msg) document.getElementById('videoLoadingText').textContent = msg;
-      el.classList.toggle('show', !!show);
-    }
 
     function bindAutoHideScroll(el, target) {
       let t;
@@ -506,13 +368,29 @@
     }
 
     function showSkeletons(count = 12) {
+      if (state.tab !== 'browse') return;
       document.getElementById('contentArea').innerHTML = `<div class="grid">${
         Array.from({ length: count }, () => '<div class="skel"><div class="skel-img"></div><div class="skel-line"></div></div>').join('')
       }</div>`;
     }
 
     async function init() {
-      showSkeletons();
+      if (state.query) {
+        document.getElementById('searchInput').value = state.query;
+      }
+
+      if (state.tab !== 'browse') {
+        switchTab(state.tab);
+      } else {
+        showSkeletons();
+      }
+
+      if (initialTabParam === 'search' && !state.query) {
+        setTimeout(() => document.getElementById('searchInput').focus(), 80);
+      } else if (initialTabParam === 'settings') {
+        openSourceModal();
+      }
+
       try {
         const data = await api('/api/providers');
         state.providers = data.providers || [];
@@ -524,9 +402,12 @@
           state.provider = state.providers[0]?.value || '';
         }
         sel.value = state.provider;
+        if (state.provider) localStorage.setItem('denzkie_provider', state.provider);
         await loadProviderCatalog();
       } catch (e) {
-        document.getElementById('contentArea').innerHTML = `<div class="status">Failed to load providers: ${esc(e.message)}</div>`;
+        if (state.tab === 'browse') {
+          document.getElementById('contentArea').innerHTML = `<div class="status">Failed to load providers: ${esc(e.message)}</div>`;
+        }
       }
     }
 
@@ -551,7 +432,9 @@
         renderChips();
         await loadPosts(true);
       } catch (e) {
-        document.getElementById('contentArea').innerHTML = `<div class="status">Error: ${esc(e.message)}</div>`;
+        if (state.tab === 'browse') {
+          document.getElementById('contentArea').innerHTML = `<div class="status">Error: ${esc(e.message)}</div>`;
+        }
       }
     }
 
@@ -627,7 +510,7 @@
       }
 
       state.loadingMore = true;
-      if (!reset) {
+      if (!reset && state.tab === 'browse') {
         const inf = document.getElementById('infiniteStatus');
         inf.style.display = 'flex';
         inf.innerHTML = '<div class="spinner"></div><span>Loading more titles...</span>';
@@ -645,17 +528,17 @@
         if (state.tab === 'browse') {
           renderGrid(state.posts);
           requestAnimationFrame(() => setTimeout(checkNearBottom, 120));
-        }
 
-        const inf = document.getElementById('infiniteStatus');
-        if (!state.hasMore && state.posts.length > 0) {
-          inf.style.display = 'flex';
-          inf.innerHTML = '<span>End of catalog</span>';
-        } else {
-          inf.style.display = 'none';
+          const inf = document.getElementById('infiniteStatus');
+          if (!state.hasMore && state.posts.length > 0) {
+            inf.style.display = 'flex';
+            inf.innerHTML = '<span>End of catalog</span>';
+          } else {
+            inf.style.display = 'none';
+          }
         }
       } catch (e) {
-        if (reset) {
+        if (reset && state.tab === 'browse') {
           document.getElementById('contentArea').innerHTML = `<div class="status">Provider error: ${esc(e.message)}</div>`;
         }
         state.hasMore = false;
@@ -722,458 +605,18 @@
       `).join('')}</div>`;
     }
 
-    async function openDetailByIndex(idx) {
+    function openDetailByIndex(idx) {
       const item = state.renderedItems[idx];
-      if (!item) return;
+      if (!item || !item.link) return;
       const prov = item.provider || state.provider;
-      document.getElementById('detailBody').innerHTML = '<div class="status"><div class="spinner" style="margin:0 auto 12px;"></div>Loading details...</div>';
-      document.getElementById('detailModal').classList.add('open');
-
-      const hist = getStore('denzkie_history').filter(x => x.link !== item.link);
-      hist.unshift({ ...item, provider: prov });
-      setStore('denzkie_history', hist.slice(0, 40));
-
-      try {
-        const { meta } = await api(`/api/meta?provider=${encodeURIComponent(prov)}&link=${encodeURIComponent(item.link)}`);
-        state.currentMeta = { ...meta, _provider: prov, _item: item };
-        state.activePackIndex = 0;
-        renderDetailModal();
-      } catch (e) {
-        document.getElementById('detailBody').innerHTML = `<div class="status">Failed to load metadata: ${esc(e.message)}</div>`;
-      }
-    }
-
-    function renderDetailModal() {
-      const meta = state.currentMeta;
-      const item = meta._item;
-      const poster = meta.poster || meta.image || item.image;
-      const backdrop = meta.image || meta.poster || item.image;
-      const inWatch = getStore('denzkie_watchlist').some(x => x.link === item.link);
-      const tags = (meta.tags || []).slice(0, 6).map(t => `<span class="tag">${esc(t)}</span>`).join('');
-      const castLine = Array.isArray(meta.cast) && meta.cast.length
-        ? `<div class="cast-line"><strong>Cast:</strong> ${esc(meta.cast.slice(0, 6).join(', '))}</div>` : '';
-
-      const linkList = meta.linkList || [];
-      const packTabs = linkList.length > 1
-        ? `<div class="pack-tabs">${linkList.map((g, i) =>
-            `<button class="chip ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || ('Option ' + (i + 1)))}</button>`
-          ).join('')}</div>`
-        : '';
-
-      document.getElementById('detailBody').innerHTML = `
-        <div class="detail-hero">
-          <div class="detail-backdrop" style="background-image:url('${imgUrl(backdrop)}')"></div>
-          <div class="detail-gradient"></div>
-          <div class="meta-head">
-            <img class="meta-poster" src="${imgUrl(poster)}" onerror="this.src='/logo.png'" />
-            <div class="meta-info">
-              <h2>${esc(meta.title || item.title)}</h2>
-              <div class="tags">
-                ${meta.type ? `<span class="tag">${esc(meta.type)}</span>` : ''}
-                ${meta.rating ? `<span class="tag rating">&#9733; ${esc(meta.rating)}</span>` : ''}
-                ${tags}
-              </div>
-              <p class="synopsis">${esc(meta.synopsis || 'No synopsis available.')}</p>
-              ${castLine}
-              <div class="meta-actions">
-                <button class="btn btn-ghost" id="watchBtn" onclick="toggleWatchlist()">${inWatch ? '&#10003; In Watchlist' : '+ Add to Watchlist'}</button>
-                ${meta.trailerUrl ? `<a class="btn btn-ghost" href="${esc(meta.trailerUrl)}" target="_blank">Watch Trailer</a>` : ''}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="detail-body">
-          ${packTabs}
-          <div id="packContent"></div>
-        </div>
-      `;
-      renderActivePack();
-    }
-
-    function selectPack(idx) {
-      state.activePackIndex = idx;
-      document.querySelectorAll('.pack-tabs .chip').forEach((c, i) => c.classList.toggle('active', i === idx));
-      renderActivePack();
-    }
-
-    async function renderActivePack() {
-      const container = document.getElementById('packContent');
-      const meta = state.currentMeta;
-      const prov = meta._provider;
-      const grp = (meta.linkList || [])[state.activePackIndex];
-      const progMap = getStore('denzkie_progress', {});
-
-      if (!grp) {
-        container.innerHTML = '<div class="status">No playable links found for this title.</div>';
-        return;
-      }
-
-      if (grp.directLinks?.length) {
-        state.currentQueue = grp.directLinks.map(dl => ({
-          provider: prov,
-          link: dl.link,
-          type: dl.type || meta.type || 'movie',
-          title: `${meta.title} — ${dl.title || grp.title || 'Movie'}`,
-          sub: grp.title || '',
-        }));
-        container.innerHTML = grp.directLinks.map((dl, idx) => `
-          <div class="item-row ${progMap[dl.link] ? 'watched' : ''}">
-            <div class="ep-left">
-              ${dl.image ? `<img class="ep-thumb" src="${imgUrl(dl.image)}" />` : ''}
-              <div>
-                <strong>${esc(dl.title || grp.title || 'Play')}</strong>
-                ${dl.description ? `<div class="ep-desc">${esc(dl.description)}</div>` : ''}
-              </div>
-            </div>
-            <button class="btn btn-red" onclick="playFromQueue(${idx})">&#9654; Watch</button>
-          </div>
-        `).join('');
-        return;
-      }
-
-      if (grp.episodesLink) {
-        container.innerHTML = '<div class="status" style="padding:24px;"><div class="spinner" style="margin:0 auto 10px;"></div>Loading episodes...</div>';
-        try {
-          const { episodes } = await api(`/api/episodes?provider=${encodeURIComponent(prov)}&url=${encodeURIComponent(grp.episodesLink)}`);
-          state.currentEpisodes = episodes || [];
-          state.currentQueue = state.currentEpisodes.map(ep => ({
-            provider: prov,
-            link: ep.link,
-            type: meta.type || 'series',
-            title: `${meta.title} — ${ep.title}`,
-            sub: grp.title || '',
-          }));
-          if (!state.currentEpisodes.length) {
-            container.innerHTML = '<div class="status" style="padding:24px;">No episodes returned.</div>';
-            return;
-          }
-          container.innerHTML = state.currentEpisodes.map((ep, idx) => `
-            <div class="item-row ${progMap[ep.link] ? 'watched' : ''}">
-              <div class="ep-left">
-                ${ep.image ? `<img class="ep-thumb" loading="lazy" src="${imgUrl(ep.image)}" />` : ''}
-                <div>
-                  <strong>${esc(ep.title)}</strong>
-                  ${ep.description ? `<div class="ep-desc">${esc(ep.description)}</div>` : ''}
-                </div>
-              </div>
-              <button class="btn btn-red" onclick="playFromQueue(${idx})">&#9654; Watch</button>
-            </div>
-          `).join('');
-        } catch (e) {
-          container.innerHTML = `<div class="status" style="color:#fca5a5;">${esc(e.message)}</div>`;
-        }
-      }
-    }
-
-    function toggleWatchlist() {
-      const meta = state.currentMeta;
-      const item = {
-        ...meta._item,
-        provider: meta._provider,
-        title: meta.title || meta._item.title,
-        image: meta.poster || meta.image || meta._item.image,
-      };
-      let list = getStore('denzkie_watchlist');
-      const exists = list.some(x => x.link === item.link);
-      list = exists ? list.filter(x => x.link !== item.link) : [item, ...list];
-      setStore('denzkie_watchlist', list);
-      document.getElementById('watchBtn').innerHTML = exists ? '+ Add to Watchlist' : '&#10003; In Watchlist';
-      if (state.tab === 'watchlist') renderGrid(list);
-    }
-
-    function encodeHeaders(h) {
-      if (!h || !Object.keys(h).length) return '';
-      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(h))));
-      return '&h=' + encodeURIComponent(b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
-    }
-
-    function playFromQueue(idx) {
-      state.currentQueueIndex = idx;
-      const entry = state.currentQueue[idx];
-      if (!entry) return;
-      document.getElementById('nextEpBtn').style.display =
-        idx < state.currentQueue.length - 1 ? 'inline-flex' : 'none';
-      playStream(entry);
-    }
-
-    function playNextEpisode() {
-      if (state.currentQueueIndex + 1 < state.currentQueue.length) {
-        playFromQueue(state.currentQueueIndex + 1);
-      }
-    }
-
-    function customHeaderKeysOf(s) {
-      return Object.keys(s.headers || {}).filter(k => k.toLowerCase() !== 'user-agent');
-    }
-
-    function isHlsStream(s) {
-      const st = String(s?.type || '').toLowerCase();
-      const sl = String(s?.link || '').toLowerCase();
-      return st === 'm3u8' || st === 'hls' || st.includes('mpegurl') || /\.m3u8(\?|#|$)/i.test(sl);
-    }
-
-    async function playStream({ provider, link, type, title, sub }) {
-      state.currentPlayKey = link;
-      state.triedStreams.clear();
-      document.getElementById('playerTitle').textContent = title;
-      document.getElementById('playerSub').textContent = sub || provider;
-      document.getElementById('serverPills').innerHTML = '<span style="color:var(--muted);">Extracting stream links...</span>';
-      document.getElementById('playerNote').textContent = '';
-      document.getElementById('qualitySelect').style.display = 'none';
-      document.getElementById('playerModal').classList.add('open');
-      setVideoLoading(true, 'Extracting stream links...');
-
-      try {
-        const { streams } = await api(`/api/streams?provider=${encodeURIComponent(provider)}&link=${encodeURIComponent(link)}&type=${encodeURIComponent(type)}`);
-        const rankStream = s => {
-          const sl = String(s.link || '').toLowerCase();
-          const st = String(s.type || '').toLowerCase();
-          const srv = String(s.server || '').toLowerCase();
-          const direct = customHeaderKeysOf(s).length === 0;
-          if (srv.includes('download only')) return 99;
-          if (direct && (st === 'mp4' || sl.includes('.mp4'))) return 0;
-          if (direct && (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8'))) return 1;
-          if (direct) return 2;
-          if (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8')) return 3;
-          if (st === 'mp4' || sl.includes('.mp4')) return 4;
-          return 5;
-        };
-        state.currentStreams = (streams || []).slice().sort((a, b) => rankStream(a) - rankStream(b));
-        if (!state.currentStreams.length) {
-          setVideoLoading(false);
-          document.getElementById('serverPills').innerHTML = '<span style="color:#fca5a5;">No streams returned by provider.</span>';
-          return;
-        }
-        document.getElementById('serverPills').innerHTML = state.currentStreams.map((s, idx) =>
-          `<button class="chip ${idx === 0 ? 'active' : ''}" onclick="selectStream(${idx})">${esc(s.server)}${s.type ? ' [' + esc(s.type) + ']' : ''}${s.quality ? ' (' + esc(s.quality) + ')' : ''}</button>`
-        ).join('');
-        selectStream(0);
-      } catch (e) {
-        setVideoLoading(false);
-        document.getElementById('serverPills').innerHTML = `<span style="color:#fca5a5;">Error: ${esc(e.message)}</span>`;
-      }
-    }
-
-    function srtToVtt(srt) {
-      return 'WEBVTT\n\n' + srt.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-    }
-
-    async function attachSubtitles(video, subtitles = [], headers = {}) {
-      video.querySelectorAll('track').forEach(t => {
-        if (t.src?.startsWith('blob:')) URL.revokeObjectURL(t.src);
-        t.remove();
+      const params = new URLSearchParams({
+        provider: prov,
+        link: item.link,
+        title: item.title || '',
+        image: item.image || '',
+        source: state.source,
       });
-      const hParam = encodeHeaders(headers);
-      for (let i = 0; i < subtitles.length; i++) {
-        const sub = subtitles[i];
-        if (!sub?.uri) continue;
-        try {
-          const res = await fetch(`/api/proxy?url=${encodeURIComponent(sub.uri)}${hParam}`);
-          if (!res.ok) continue;
-          const text = await res.text();
-          const vtt = text.trimStart().startsWith('WEBVTT') ? text : srtToVtt(text);
-          const blobUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
-          const track = document.createElement('track');
-          track.kind = 'subtitles';
-          track.label = sub.title || sub.language || `Sub ${i + 1}`;
-          track.srclang = sub.language || 'en';
-          track.src = blobUrl;
-          if (i === 0) track.default = true;
-          video.appendChild(track);
-        } catch {}
-      }
-    }
-
-    function selectStream(idx, opts = {}) {
-      document.querySelectorAll('#serverPills .chip').forEach((c, i) => c.classList.toggle('active', i === idx));
-      const s = state.currentStreams[idx];
-      if (!s) return;
-      state.triedStreams.add(idx);
-
-      const video = document.getElementById('videoEl');
-      const qSel = document.getElementById('qualitySelect');
-      qSel.style.display = 'none';
-
-      video.onerror = null;
-      video.onloadedmetadata = null;
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      if (state.hls) { state.hls.destroy(); state.hls = null; }
-
-      const isHls = opts.forceHls ? true : (opts.forceNative ? false : isHlsStream(s));
-      const isMixedContent = location.protocol === 'https:' && /^http:\/\//i.test(s.link || '');
-      const needsProxy = !!opts.forceProxy || isHls || isMixedContent || customHeaderKeysOf(s).length > 0;
-      const playUrl = needsProxy
-        ? `/api/proxy?url=${encodeURIComponent(s.link)}${encodeHeaders(s.headers)}`
-        : s.link;
-
-      const prog = getStore('denzkie_progress', {});
-      const savedTime = prog[state.currentPlayKey] || 0;
-
-      let failed = false;
-      const handleFail = reason => {
-        if (failed) return;
-        failed = true;
-
-        if (!needsProxy && !opts.forceProxy) {
-          document.getElementById('playerNote').innerHTML =
-            `<span style="color:#fde047;">Direct stream blocked, retrying ${esc(s.server)} via proxy...</span>`;
-          selectStream(idx, { ...opts, forceProxy: true });
-          return;
-        }
-
-        if (!isHls && !opts.triedHlsFlip && window.Hls && Hls.isSupported()) {
-          selectStream(idx, { ...opts, forceProxy: true, forceHls: true, triedHlsFlip: true });
-          return;
-        }
-
-        if (isHls && !opts.triedNativeFlip) {
-          selectStream(idx, { ...opts, forceProxy: true, forceNative: true, triedNativeFlip: true });
-          return;
-        }
-
-        setVideoLoading(false);
-        const nextIdx = state.currentStreams.findIndex((_, i) => !state.triedStreams.has(i));
-        if (nextIdx !== -1 && state.triedStreams.size < 4) {
-          document.getElementById('playerNote').innerHTML =
-            `<span style="color:#fde047;">${esc(s.server)} failed (${esc(reason || 'error')}), switching to ${esc(state.currentStreams[nextIdx].server)}...</span>`;
-          selectStream(nextIdx);
-          return;
-        }
-
-        const nextBtn = idx + 1 < state.currentStreams.length
-          ? `<button class="btn btn-red btn-sm" onclick="selectStream(${idx + 1})">Try Next Server</button>`
-          : '';
-        document.getElementById('playerNote').innerHTML =
-          `<span style="color:#fca5a5;">Could not play ${esc(s.server)} (${esc(reason || s.type || 'stream')}).</span>
-           ${nextBtn}
-           <a class="btn btn-ghost btn-sm" href="${esc(s.link)}" target="_blank">Open / Download in Browser</a>`;
-      };
-
-      const startPlayback = () => {
-        if (savedTime > 5 && savedTime < (video.duration || Infinity) - 5) {
-          video.currentTime = savedTime;
-        }
-        const p = video.play();
-        if (p && p.catch) {
-          p.catch(err => {
-            setVideoLoading(false);
-            if (err?.name === 'NotAllowedError') {
-              document.getElementById('playerNote').innerHTML =
-                `<span>Tap <b>&#9654;</b> on the video to start playback (${esc(s.server)})</span>
-                 <a class="btn btn-ghost btn-sm" href="${esc(s.link)}" target="_blank">Open Direct URL</a>`;
-            }
-          });
-        }
-      };
-
-      setVideoLoading(true, `Loading ${s.server}...`);
-
-      if (isHls && window.Hls && Hls.isSupported()) {
-        let recoveredMedia = false;
-        state.hls = new Hls({
-          enableWorker: true,
-          maxBufferLength: 30,
-          manifestLoadingTimeOut: 15000,
-          fragLoadingTimeOut: 20000,
-        });
-        state.hls.loadSource(playUrl);
-        state.hls.attachMedia(video);
-        state.hls.on(Hls.Events.ERROR, (_, data) => {
-          if (!data.fatal) return;
-          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMedia) {
-            recoveredMedia = true;
-            state.hls.recoverMediaError();
-            return;
-          }
-          handleFail(data.details || data.type || 'HLS error');
-        });
-        state.hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
-          if (data.levels?.length > 1) {
-            qSel.innerHTML = '<option value="-1">Auto Quality</option>' +
-              data.levels.map((l, i) => `<option value="${i}">${l.height ? l.height + 'p' : 'Level ' + (i + 1)}</option>`).join('');
-            qSel.style.display = 'inline-block';
-          }
-          startPlayback();
-        });
-      } else {
-        video.onerror = () => {
-          const code = video.error?.code;
-          const map = { 1: 'Aborted', 2: 'Network error', 3: 'Decode error', 4: 'Format/CORS error' };
-          handleFail(map[code] || 'Media error');
-        };
-        video.onloadedmetadata = startPlayback;
-        video.src = playUrl;
-        video.load();
-      }
-
-      attachSubtitles(video, s.subtitles || [], s.headers || {});
-      onSpeedChange();
-
-      document.getElementById('playerNote').innerHTML =
-        `<span>Server: <b>${esc(s.server)}</b> (${needsProxy ? 'proxied' : 'direct CDN'})</span>
-         <a class="btn btn-ghost btn-sm" href="${esc(s.link)}" target="_blank">Open Direct URL</a>`;
-    }
-
-    function onQualityChange() {
-      if (state.hls) state.hls.currentLevel = parseInt(document.getElementById('qualitySelect').value, 10);
-    }
-    function onSpeedChange() {
-      document.getElementById('videoEl').playbackRate = parseFloat(document.getElementById('speedSelect').value) || 1;
-    }
-    function seekBy(sec) {
-      const v = document.getElementById('videoEl');
-      v.currentTime = Math.max(0, (v.currentTime || 0) + sec);
-    }
-    function toggleFullscreen() {
-      const box = document.querySelector('.video-box');
-      if (document.fullscreenElement) document.exitFullscreen();
-      else box.requestFullscreen?.().catch(() => {});
-    }
-
-    const _v = document.getElementById('videoEl');
-    ['loadeddata', 'canplay', 'playing', 'pause', 'ended'].forEach(ev => {
-      _v.addEventListener(ev, () => setVideoLoading(false));
-    });
-    _v.addEventListener('waiting', () => {
-      if (!_v.paused) setVideoLoading(true, 'Buffering...');
-    });
-
-    let lastSave = 0;
-    _v.addEventListener('timeupdate', e => {
-      const now = Date.now();
-      if (!state.currentPlayKey || now - lastSave < 4000) return;
-      lastSave = now;
-      const v = e.target;
-      if (v.currentTime > 3) {
-        const prog = getStore('denzkie_progress', {});
-        prog[state.currentPlayKey] = Math.floor(v.currentTime);
-        setStore('denzkie_progress', prog);
-      }
-    });
-
-    document.addEventListener('keydown', e => {
-      if (!document.getElementById('playerModal').classList.contains('open')) return;
-      const v = document.getElementById('videoEl');
-      if (e.key === 'Escape') closePlayer();
-      else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
-      else if (e.key === 'ArrowLeft') seekBy(-10);
-      else if (e.key === 'ArrowRight') seekBy(10);
-      else if (e.key.toLowerCase() === 'm') v.muted = !v.muted;
-      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
-    });
-
-    function closePlayer() {
-      setVideoLoading(false);
-      const video = document.getElementById('videoEl');
-      video.onerror = null;
-      video.onloadedmetadata = null;
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      if (state.hls) { state.hls.destroy(); state.hls = null; }
-      closeModal('playerModal');
+      location.href = `/details.html?${params.toString()}`;
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -1188,6 +631,10 @@
       closeModal('sourceModal');
       init();
     }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal('sourceModal');
+    });
 
     init();
   </script>
