@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Player — Denzkie TV</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    :root {
+      --m3-primary: #FFFFFF;
+      --m3-on-primary: #17100F;
+      --control-color: rgba(255, 255, 255, 0.72);
+      --pill-bg: rgba(0, 0, 0, 0.56);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; background: #000; color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden; user-select: none;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { border: none; background: none; cursor: pointer; }
+
+    .player-stage { position: relative; width: 100vw; height: 100dvh; background: #000; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; transition: object-fit 0.15s ease; }
+
+    .scrim-layer {
+      position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 0.22s ease;
+      background: linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0) 26%), linear-gradient(0deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0) 34%);
+    }
+    .player-stage.controls-visible .scrim-layer { opacity: 1; }
+
+    /* CUSTOM CAPTION OVERLAY */
+    .caption-overlay {
+      position: absolute; left: 5%; right: 5%; z-index: 5;
+      display: none; justify-content: center; pointer-events: none; transition: bottom 0.2s ease, top 0.2s ease;
+    }
+    .caption-overlay.show { display: flex; }
+    .caption-overlay.loc-bottom { bottom: 26px; }
+    .player-stage.controls-visible .caption-overlay.loc-bottom { bottom: 112px; }
+    .caption-overlay.loc-middle { top: 50%; transform: translateY(-50%); }
+    .caption-overlay.loc-top { top: 68px; }
+    .caption-cue {
+      display: inline-block; max-width: 92%; text-align: center;
+      padding: 4px 12px; border-radius: 8px; line-height: 1.38;
+      white-space: pre-wrap; font-weight: 600;
+    }
+
+    .gesture-layer { position: absolute; inset: 0; z-index: 6; display: flex; touch-action: none; }
+    .gesture-zone { flex: 1; height: 100%; }
+
+    .osd-pill {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 24; display: none; flex-direction: column; align-items: center; gap: 8px;
+      min-width: 154px; padding: 12px 18px; border-radius: 18px;
+      background: rgba(18, 18, 22, 0.88); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(12px); pointer-events: none;
+    }
+    .osd-pill.show { display: flex; }
+    .osd-label { font-size: 14px; font-weight: 700; }
+    .osd-bar-bg { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); overflow: hidden; }
+    .osd-bar-fill { height: 100%; width: 50%; background: var(--m3-primary); border-radius: 3px; }
+
+    .seek-hud {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      z-index: 23; display: none; flex-direction: column; align-items: center; gap: 4px;
+      padding: 12px 18px; border-radius: 22px;
+      background: rgba(15, 15, 18, 0.74); border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(10px); pointer-events: none;
+    }
+    .seek-hud.left { left: 10%; }
+    .seek-hud.right { right: 10%; }
+    .seek-hud.show { display: flex; }
+    .seek-chevrons { display: flex; align-items: center; gap: 2px; font-size: 24px; font-weight: 900; line-height: 1; color: var(--m3-primary); }
+    .seek-hud.right .seek-chevrons span { animation: seekRight 0.55s infinite; opacity: 0.25; }
+    .seek-hud.right .seek-chevrons span:nth-child(1) { animation-delay: 0s; }
+    .seek-hud.right .seek-chevrons span:nth-child(2) { animation-delay: 0.1s; }
+    .seek-hud.right .seek-chevrons span:nth-child(3) { animation-delay: 0.2s; }
+    .seek-hud.right .seek-chevrons span:nth-child(4) { animation-delay: 0.3s; }
+    .seek-hud.left .seek-chevrons span { animation: seekLeft 0.55s infinite; opacity: 0.25; }
+    .seek-hud.left .seek-chevrons span:nth-child(4) { animation-delay: 0s; }
+    .seek-hud.left .seek-chevrons span:nth-child(3) { animation-delay: 0.1s; }
+    .seek-hud.left .seek-chevrons span:nth-child(2) { animation-delay: 0.2s; }
+    .seek-hud.left .seek-chevrons span:nth-child(1) { animation-delay: 0.3s; }
+    .seek-hud-val { font-size: 14px; font-weight: 800; color: #fff; }
+    @keyframes seekRight { 0% { opacity: 0.2; transform: translateX(-4px); } 50% { opacity: 1; transform: translateX(3px); } 100% { opacity: 0.2; transform: translateX(7px); } }
+    @keyframes seekLeft { 0% { opacity: 0.2; transform: translateX(4px); } 50% { opacity: 1; transform: translateX(-3px); } 100% { opacity: 0.2; transform: translateX(-7px); } }
+
+    .stage-toast {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 18; padding: 10px 18px; border-radius: 20px;
+      background: rgba(18, 18, 20, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 0.92rem; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
+    }
+    .stage-toast.show { opacity: 1; }
+
+    .fs-prompt {
+      position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+      z-index: 22; display: none; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+      background: rgba(20, 20, 24, 0.88); border: 1px solid rgba(255,255,255,0.24);
+      font-size: 13px; font-weight: 700; backdrop-filter: blur(12px); white-space: nowrap;
+    }
+    .fs-prompt.show { display: inline-flex; }
+
+    .controls-overlay {
+      position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top, 12px)) max(14px, env(safe-area-inset-right, 14px)) max(12px, env(safe-area-inset-bottom, 12px)) max(14px, env(safe-area-inset-left, 14px));
+      pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
+    }
+    .player-stage.controls-visible .controls-overlay { opacity: 1; }
+    .player-stage.controls-visible .controls-interactive { pointer-events: auto; }
+    .player-stage.locked .controls-overlay { opacity: 0; pointer-events: none; }
+
+    .top-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .title-pill {
+      display: flex; align-items: center; gap: 4px; background: var(--pill-bg);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 28px; padding: 4px 20px 6px 6px; max-width: min(62vw, 560px); min-width: 0;
+    }
+    .icon-btn { width: 40px; height: 40px; border-radius: 20px; flex-shrink: 0; display: grid; place-items: center; color: rgba(255,255,255,0.92); }
+    .icon-btn:hover { background: rgba(255,255,255,0.12); }
+    .title-text-wrap { min-width: 0; padding: 2px 0; }
+    .title-primary { font-size: 16px; font-weight: 700; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-secondary { font-size: 12px; line-height: 15px; color: hsl(0,0%,70%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-status { font-size: 10px; line-height: 13px; color: rgba(255,255,255,0.68); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .top-pill-row {
+      display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 20px;
+      background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); flex-shrink: 0;
+    }
+    .top-ctrl-btn { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; color: var(--control-color); }
+    .top-ctrl-btn:hover { color: #fff; }
+    .top-ctrl-btn.active { color: var(--m3-primary); }
+
+    .center-controls {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      display: flex; align-items: center; justify-content: center; gap: clamp(28px, 8vw, 64px);
+      z-index: 12; pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
+    }
+    .player-stage.controls-visible .center-controls { opacity: 1; }
+    .player-stage.locked .center-controls { opacity: 0; pointer-events: none; }
+    .center-btn { width: 60px; height: 60px; border-radius: 30px; display: grid; place-items: center; color: rgba(255,255,255,0.92); }
+    .center-btn.play-main { width: 78px; height: 78px; border-radius: 39px; }
+    .center-btn:hover { background: rgba(255,255,255,0.1); }
+
+    .buffering-spinner {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 13; display: none; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .buffering-spinner.show { display: flex; }
+    .spinner-ring { width: 48px; height: 48px; border-radius: 50%; border: 3.5px solid rgba(255,255,255,0.2); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; }
+    .spinner-label { font-size: 12px; color: rgba(255,255,255,0.85); text-shadow: 0 1px 4px #000; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .unlock-pill {
+      position: absolute; top: 18px; right: 18px; z-index: 25; display: none; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 22px; background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.2);
+      font-size: 13px; font-weight: 600;
+    }
+    .player-stage.locked .unlock-pill { display: inline-flex; }
+
+    .bottom-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .seekbar-row { display: flex; align-items: center; gap: 12px; padding: 0 6px; }
+    .time-label { color: hsl(0,0%,70%); font-size: 12px; min-width: 42px; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .time-label.right { text-align: right; }
+
+    .seek-track-area { position: relative; flex: 1; height: 26px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    .seek-track { position: relative; width: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.28); transition: height 0.12s ease; }
+    .seek-track-area:hover .seek-track, .seek-track-area.dragging .seek-track { height: 5px; }
+    .seek-buffer { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: rgba(222,222,222,0.48); border-radius: 2px; }
+    .seek-fill { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: var(--m3-primary); border-radius: 2px; }
+    .seek-thumb { position: absolute; top: 50%; left: 0%; transform: translate(-50%, -50%); width: 10px; height: 10px; border-radius: 50%; background: var(--m3-primary); pointer-events: none; }
+    .seek-track-area:hover .seek-thumb, .seek-track-area.dragging .seek-thumb { transform: translate(-50%, -50%) scale(1.4); }
+    .seek-preview {
+      position: absolute; bottom: 32px; left: 0; transform: translateX(-50%);
+      background: rgba(18,18,20,0.92); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; display: none;
+    }
+    .seek-track-area.dragging .seek-preview { display: block; }
+
+    .bottom-bar-pill { width: 100%; background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 28px; overflow-x: auto; scrollbar-width: none; }
+    .bottom-bar-pill::-webkit-scrollbar { display: none; }
+    .bottom-bar-inner { display: flex; align-items: center; justify-content: space-between; min-width: max-content; width: 100%; gap: 18px; padding: 4px 14px; }
+    .ctrl-item { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px; flex-shrink: 0; color: var(--control-color); }
+    .ctrl-item:hover { color: #fff; }
+    .ctrl-item span { font-size: 12px; font-weight: 300; white-space: nowrap; }
+    .ctrl-item.active { color: var(--m3-primary); }
+
+    .autonext-card {
+      position: absolute; right: 18px; bottom: 112px; z-index: 20;
+      background: rgba(20,20,20,0.9); border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 16px; padding: 12px 16px; display: none; flex-direction: column; gap: 10px; backdrop-filter: blur(14px);
+    }
+    .autonext-card.show { display: flex; }
+    .autonext-text { font-size: 14px; font-weight: 700; }
+    .autonext-actions { display: flex; gap: 10px; }
+    .autonext-btn { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.12); color: #fff; }
+    .autonext-btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); }
+
+    /* MODALS INSIDE #playerStage FOR FULLSCREEN COMPATIBILITY */
+    .modal-bg {
+      position: absolute; inset: 0; z-index: 60; background: rgba(0,0,0,0.68); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-bg.open { display: flex; }
+    .menu-sheet {
+      width: 100%; max-width: 460px; max-height: 86vh; background: #171717;
+      border-radius: 20px; padding: 14px; border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column;
+    }
+    .source-sheet { max-width: 720px; height: min(80vh, 520px); }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 0 4px; }
+    .sheet-title { font-size: 16px; font-weight: 700; flex: 1; }
+    .sheet-close { width: 36px; height: 36px; border-radius: 18px; background: #292929; color: #ddd; display: grid; place-items: center; flex-shrink: 0; }
+    .sheet-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+
+    .menu-row {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px;
+      background: #252525; border: 1px solid #333; text-align: left; width: 100%;
+    }
+    .menu-row:hover { background: #2d2d2d; }
+    .menu-row.selected { border-color: var(--m3-primary); background: #2c2c2c; }
+    .menu-row-icon { width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0; background: #323232; display: grid; place-items: center; color: #ddd; }
+    .menu-row.selected .menu-row-icon { color: var(--m3-primary); }
+    .menu-row-main { flex: 1; min-width: 0; }
+    .menu-row-title { font-size: 14px; font-weight: 600; color: #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .menu-row-sub { font-size: 12px; color: #aaa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .menu-row-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+
+    /* CAPTION SETTINGS */
+    .cap-preview { background: #0a0a0c; border: 1px solid #2e2e2e; border-radius: 14px; padding: 12px; min-height: 60px; display: flex; align-items: center; justify-content: center; }
+    .cap-group { background: #222; border: 1px solid #303030; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .cap-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #eee; }
+    .cap-val { color: var(--m3-primary); font-weight: 700; }
+    .cap-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .cap-pill { padding: 5px 10px; border-radius: 10px; background: #2f2f2f; color: #ccc; font-size: 12px; font-weight: 600; }
+    .cap-pill.active { background: var(--m3-primary); color: var(--m3-on-primary); }
+    .cap-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); }
+    .cap-swatch.active { border-color: var(--m3-primary); transform: scale(1.12); box-shadow: 0 0 0 2px #000; }
+    .cap-range { width: 100%; accent-color: var(--m3-primary); }
+
+    .source-cols { flex: 1; display: flex; min-height: 0; gap: 6px; }
+    .source-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .source-col-title { text-align: center; font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+    .source-divider { width: 1px; background: rgba(255,255,255,0.1); margin: 0 4px; }
+    @media (max-width: 560px) {
+      .source-sheet { height: 84vh; }
+      .source-cols { flex-direction: column; }
+      .source-divider { width: 100%; height: 1px; margin: 6px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="player-stage controls-visible" id="playerStage">
+    <video id="videoEl" playsinline autoplay></video>
+    <div class="scrim-layer"></div>
+
+    <div class="caption-overlay loc-bottom" id="captionOverlay">
+      <div class="caption-cue" id="captionCue"></div>
+    </div>
+
+    <div class="gesture-layer" id="gestureLayer">
+      <div class="gesture-zone" data-side="left"></div>
+      <div class="gesture-zone" data-side="right"></div>
+    </div>
+
+    <div class="osd-pill" id="osdPill">
+      <div class="osd-label" id="osdLabel">Volume 100%</div>
+      <div class="osd-bar-bg"><div class="osd-bar-fill" id="osdFill"></div></div>
+    </div>
+
+    <div class="buffering-spinner show" id="bufferingOverlay">
+      <div class="spinner-ring"></div>
+      <div class="spinner-label" id="bufferingText">Extracting stream links...</div>
+    </div>
+
+    <div class="stage-toast" id="stageToast"></div>
+    <div class="seek-hud left" id="seekHudLeft">
+      <div class="seek-chevrons"><span>&lsaquo;</span><span>&lsaquo;</span><span>&lsaquo;</span><span>&lsaquo;</span></div>
+      <div class="seek-hud-val" id="seekHudLeftVal">-10s</div>
+    </div>
+    <div class="seek-hud right" id="seekHudRight">
+      <div class="seek-chevrons"><span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span></div>
+      <div class="seek-hud-val" id="seekHudRightVal">+10s</div>
+    </div>
+
+    <button class="fs-prompt" id="fsPrompt" onclick="manualEnterFullscreen()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      <span>Tap for Fullscreen Landscape</span>
+    </button>
+
+    <button class="unlock-pill no-auto-fs" onclick="toggleLock()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+      <span>Unlock</span>
+    </button>
+
+    <div class="center-controls" id="centerControls">
+      <button class="center-btn controls-interactive" onclick="triggerCumulativeSeek(-1)" aria-label="Rewind 10s">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+      </button>
+      <button class="center-btn play-main controls-interactive" id="playPauseBtn" onclick="togglePlayPause()" aria-label="Play/Pause">
+        <svg id="playPauseIcon" width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+      <button class="center-btn controls-interactive" onclick="triggerCumulativeSeek(1)" aria-label="Forward 10s">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M11.5 8c-2.65 0 5.05.99 6.9 2.6L22 7v9h-9l3.62-3.62c-1.39-1.16-3.16-1.88-5.12-1.88-3.54 0-6.55 2.31-7.6 5.5L1.53 15.22C2.92 11.03 6.85 8 11.5 8z"/></svg>
+      </button>
+    </div>
+
+    <div class="autonext-card" id="autoNextCard">
+      <div class="autonext-text" id="autoNextText">Next episode in 8s</div>
+      <div class="autonext-actions">
+        <button class="autonext-btn primary" onclick="playNextEpisode()">Play now</button>
+        <button class="autonext-btn no-auto-fs" onclick="cancelAutoNext()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="controls-overlay">
+      <div class="top-bar">
+        <div class="title-pill controls-interactive">
+          <button class="icon-btn no-auto-fs" onclick="goBack()" aria-label="Back">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="title-text-wrap">
+            <div class="title-primary" id="playerTitle">Loading...</div>
+            <div class="title-secondary" id="playerSub"></div>
+            <div class="title-status" id="playerStatus"></div>
+          </div>
+        </div>
+
+        <div class="top-pill-row controls-interactive">
+          <button class="top-ctrl-btn" id="sleepTopBtn" onclick="openSleepModal()" title="Sleep timer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="top-ctrl-btn no-auto-fs" onclick="toggleLock()" title="Lock screen">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+          <button class="top-ctrl-btn no-auto-fs" id="fsTopBtn" onclick="toggleFullscreen()" title="Fullscreen">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="bottom-wrap">
+        <div class="seekbar-row controls-interactive">
+          <div class="time-label" id="timeCurrent">00:00</div>
+          <div class="seek-track-area" id="seekTrackArea">
+            <div class="seek-preview" id="seekPreview">00:00</div>
+            <div class="seek-track">
+              <div class="seek-buffer" id="seekBuffer"></div>
+              <div class="seek-fill" id="seekFill"></div>
+            </div>
+            <div class="seek-thumb" id="seekThumb"></div>
+          </div>
+          <div class="time-label right" id="timeDuration" onclick="toggleTimeRemaining()">00:00</div>
+        </div>
+
+        <div class="bottom-bar-pill controls-interactive">
+          <div class="bottom-bar-inner">
+            <button class="ctrl-item" id="muteCtrlBtn" onclick="toggleMute()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+              <span id="muteLabel">100%</span>
+            </button>
+            <button class="ctrl-item" onclick="openSubModal()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/></svg>
+              <span id="subLabel">Subtitles</span>
+            </button>
+            <button class="ctrl-item" onclick="openSpeedModal()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+              <span id="speedLabel">1.0x</span>
+            </button>
+            <button class="ctrl-item" id="pipCtrlBtn" onclick="togglePip()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
+              <span>PiP</span>
+            </button>
+            <button class="ctrl-item" onclick="openSourceMenu()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+              <span id="serverLabel">Server</span>
+            </button>
+            <button class="ctrl-item" onclick="cycleResizeMode()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z"/></svg>
+              <span id="resizeLabel">Fit</span>
+            </button>
+            <button class="ctrl-item" id="episodesCtrlBtn" style="display:none;" onclick="openEpisodesModal()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/></svg>
+              <span>Episodes</span>
+            </button>
+            <button class="ctrl-item" id="nextCtrlBtn" style="display:none;" onclick="playNextEpisode()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              <span>Next</span>
+            </button>
+            <button class="ctrl-item" onclick="openMoreMenu()">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>More</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODALS KEPT INSIDE #playerStage SO THEY SHOW IN FULLSCREEN -->
+    <div class="modal-bg" id="sourceModal" onclick="if(event.target===this) closeMenu('sourceModal')">
+      <div class="menu-sheet source-sheet">
+        <div class="sheet-head">
+          <div class="sheet-title">Server &amp; Quality</div>
+          <button class="sheet-close" onclick="closeMenu('sourceModal')">✕</button>
+        </div>
+        <div class="source-cols">
+          <div class="source-col">
+            <div class="source-col-title">Server</div>
+            <div class="sheet-scroll" id="serverMenuCol"></div>
+          </div>
+          <div class="source-divider"></div>
+          <div class="source-col">
+            <div class="source-col-title">Quality</div>
+            <div class="sheet-scroll" id="qualityMenuCol"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="listModal" onclick="if(event.target===this) closeMenu('listModal')">
+      <div class="menu-sheet">
+        <div class="sheet-head">
+          <div class="sheet-title" id="listModalTitle">Options</div>
+          <button class="sheet-close" onclick="closeMenu('listModal')">✕</button>
+        </div>
+        <div class="sheet-scroll" id="listModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+
+    const qp = new URLSearchParams(location.search);
+    const savedQueue = (() => { try { return JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null'); } catch { return null; } })();
+    const DEFAULT_CAP = { font: 'system-ui, -apple-system, sans-serif', fontSize: 18, color: '#FFFFFF', bgColor: '#000000', bgOpacity: 0.65, location: 'bottom', speed: 1.0 };
+    const loadCap = () => { try { return { ...DEFAULT_CAP, ...JSON.parse(localStorage.getItem('denzkie_caption_style') || '{}') }; } catch { return { ...DEFAULT_CAP }; } };
+
+    const state = {
+      source: qp.get('source') || localStorage.getItem('denzkie_source') || DEFAULT_SOURCE,
+      provider: qp.get('provider') || '', link: qp.get('link') || '', type: qp.get('type') || 'movie',
+      title: qp.get('title') || 'Video Player', sub: qp.get('sub') || '',
+      queue: savedQueue?.items || [], queueIdx: qp.has('idx') ? parseInt(qp.get('idx'), 10) : -1,
+      backUrl: savedQueue?.backUrl || '/',
+      hls: null, streams: [], activeStreamIdx: 0, currentNeedsProxy: false, triedStreams: new Set(),
+      hlsLevels: [], selectedLevel: -1, parsedSubs: [], activeSubIdx: -1,
+      cap: loadCap(),
+      volumePct: Math.max(0, Math.min(300, parseInt(localStorage.getItem('denzkie_volume') || '100', 10) || 100)),
+      brightness: Math.max(0.15, Math.min(1.5, parseFloat(localStorage.getItem('denzkie_brightness') || '1') || 1)),
+      resizeModes: [{ fit: 'contain', label: 'Fit' }, { fit: 'cover', label: 'Zoom' }, { fit: 'fill', label: 'Stretch' }],
+      resizeIdx: 0, showRemaining: false, locked: false, userExitedFs: false,
+      hideTimer: null, toastTimer: null, osdTimer: null, sleepTimer: null,
+      autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, isDraggingSeek: false,
+    };
+
+    const stage = document.getElementById('playerStage'), video = document.getElementById('videoEl');
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const getStore = (k, def = {}) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
+    const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    function applySavedSeed() {
+      const p = (localStorage.getItem('denzkie_seed') || '#FFFFFF').toUpperCase();
+      const [r, g, b] = [1,3,5].map(i => parseInt(p.slice(i, i+2), 16));
+      const lum = (r * 299 + g * 587 + b * 114) / 1000;
+      document.documentElement.style.setProperty('--m3-primary', p);
+      document.documentElement.style.setProperty('--m3-on-primary', lum > 150 ? '#17100F' : '#FFFFFF');
+    }
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) sec = 0;
+      sec = Math.floor(sec);
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    function showToast(msg) {
+      const el = document.getElementById('stageToast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove('show'), 1100);
+    }
+    function showOsd(label, pct) {
+      document.getElementById('osdLabel').textContent = label;
+      document.getElementById('osdFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      const el = document.getElementById('osdPill'); el.classList.add('show');
+      clearTimeout(state.osdTimer); state.osdTimer = setTimeout(() => el.classList.remove('show'), 800);
+    }
+    function setBuffering(show, text = 'Buffering...') {
+      const el = document.getElementById('bufferingOverlay');
+      if (text) document.getElementById('bufferingText').textContent = text;
+      el.classList.toggle('show', !!show);
+      document.getElementById('playPauseBtn').style.opacity = show ? '0' : '1';
+    }
+
+    /* VOLUME (0-300% BOOST) & BRIGHTNESS */
+    let audioCtx = null, gainNode = null, mediaSrc = null;
+    function isSameOriginUrl(url) { try { return new URL(url, location.href).origin === location.origin; } catch { return false; } }
+    function ensureAudioBoost() {
+      const src = video.currentSrc || video.src;
+      if (!src || !isSameOriginUrl(src)) return false;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (!mediaSrc) {
+          mediaSrc = audioCtx.createMediaElementSource(video);
+          gainNode = audioCtx.createGain();
+          mediaSrc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+        }
+        return true;
+      } catch { return false; }
+    }
+    function applyVolume(pct, showIndicator = false) {
+      state.volumePct = Math.max(0, Math.min(300, Math.round(pct)));
+      localStorage.setItem('denzkie_volume', String(state.volumePct));
+      video.muted = state.volumePct === 0;
+      if (state.volumePct <= 100) {
+        video.volume = state.volumePct / 100;
+        if (gainNode) gainNode.gain.value = 1;
+      } else {
+        video.volume = 1;
+        if (ensureAudioBoost()) {
+          gainNode.gain.value = state.volumePct / 100;
+        } else if (!state.currentNeedsProxy && state.streams[state.activeStreamIdx]) {
+          const resumeAt = video.currentTime || 0;
+          showToast('Enabling volume boost...');
+          selectStream(state.activeStreamIdx, { forceProxy: true, resumeAt });
+        }
+      }
+      document.getElementById('muteLabel').textContent = state.volumePct === 0 ? 'Muted' : `${state.volumePct}%`;
+      document.getElementById('muteCtrlBtn').classList.toggle('active', state.volumePct === 0 || state.volumePct > 100);
+      if (showIndicator) showOsd(`Volume ${state.volumePct}%`, (state.volumePct / 300) * 100);
+    }
+    function applyBrightness(val, showIndicator = false) {
+      state.brightness = Math.max(0.15, Math.min(1.5, val));
+      localStorage.setItem('denzkie_brightness', String(state.brightness));
+      video.style.filter = `brightness(${state.brightness})`;
+      if (showIndicator) showOsd(`Brightness ${Math.round(state.brightness * 100)}%`, ((state.brightness - 0.15) / 1.35) * 100);
+    }
+
+    /* FULLSCREEN + LANDSCAPE */
+    const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    function updateFullscreenUI() {
+      const fs = isFullscreen();
+      document.getElementById('fsTopBtn').classList.toggle('active', fs);
+      document.getElementById('fsPrompt').classList.toggle('show', !fs && !state.userExitedFs && !state.locked);
+    }
+    async function enterFullscreenLandscape() {
+      try {
+        if (!isFullscreen()) {
+          if (stage.requestFullscreen) await stage.requestFullscreen();
+          else if (stage.webkitRequestFullscreen) await stage.webkitRequestFullscreen();
+          else if (video.webkitEnterFullscreen) { video.webkitEnterFullscreen(); return true; }
+        }
+        if (screen.orientation?.lock) await screen.orientation.lock('landscape').catch(() => {});
+        updateFullscreenUI(); return true;
+      } catch { updateFullscreenUI(); return false; }
+    }
+    async function exitFullscreenAndUnlock() {
+      try { screen.orientation?.unlock?.(); } catch {}
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) await document.webkitExitFullscreen();
+      } catch {}
+      updateFullscreenUI();
+    }
+    function manualEnterFullscreen() { state.userExitedFs = false; enterFullscreenLandscape(); resetHideTimer(); }
+    function toggleFullscreen() {
+      if (isFullscreen()) { state.userExitedFs = true; exitFullscreenAndUnlock(); }
+      else { state.userExitedFs = false; enterFullscreenLandscape(); }
+      resetHideTimer();
+    }
+    document.addEventListener('fullscreenchange', () => { if (!isFullscreen()) { try { screen.orientation?.unlock?.(); } catch {} } updateFullscreenUI(); });
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+    stage.addEventListener('click', e => {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (state.userExitedFs || isFullscreen() || state.locked) return;
+      if (e.target.closest('.no-auto-fs, .modal-bg')) return;
+      enterFullscreenLandscape();
+    }, { capture: true });
+
+    /* GESTURES */
+    function resetHideTimer() {
+      clearTimeout(state.hideTimer);
+      if (!video.paused && !state.isDraggingSeek) state.hideTimer = setTimeout(() => stage.classList.remove('controls-visible'), 3500);
+    }
+    function showControls() { if (!state.locked) { stage.classList.add('controls-visible'); resetHideTimer(); } }
+    function toggleControls() {
+      if (state.locked) return;
+      if (stage.classList.contains('controls-visible')) { stage.classList.remove('controls-visible'); clearTimeout(state.hideTimer); }
+      else showControls();
+    }
+
+    const seekAccum = { dir: 0, total: 0, timer: null };
+    function triggerCumulativeSeek(dir) {
+      if (seekAccum.dir === dir && seekAccum.timer) seekAccum.total += dir * 10;
+      else { seekAccum.dir = dir; seekAccum.total = dir * 10; }
+      seekBy(dir * 10);
+      const leftHud = document.getElementById("seekHudLeft");
+      const rightHud = document.getElementById("seekHudRight");
+      leftHud.classList.toggle("show", dir < 0);
+      rightHud.classList.toggle("show", dir > 0);
+      if (dir < 0) document.getElementById("seekHudLeftVal").textContent = `${seekAccum.total}s`;
+      else document.getElementById("seekHudRightVal").textContent = `+${seekAccum.total}s`;
+      clearTimeout(seekAccum.timer);
+      seekAccum.timer = setTimeout(() => {
+        leftHud.classList.remove("show");
+        rightHud.classList.remove("show");
+        seekAccum.dir = 0;
+        seekAccum.total = 0;
+        seekAccum.timer = null;
+      }, 950);
+    }
+
+    const gestureLayer = document.getElementById("gestureLayer");
+    let gState = null, lastTapTime = 0, lastTapSide = "", tapTimer = null, seekChainUntil = 0, seekChainSide = "";
+    gestureLayer.addEventListener("pointerdown", e => {
+      if (state.locked) return;
+      const side = e.target.dataset.side || (e.clientX < stage.clientWidth / 2 ? "left" : "right");
+      gState = { id: e.pointerId, side, startX: e.clientX, startY: e.clientY, startVol: state.volumePct, startBright: state.brightness, swiping: false };
+      gestureLayer.setPointerCapture(e.pointerId);
+    });
+    gestureLayer.addEventListener("pointermove", e => {
+      if (!gState || gState.id !== e.pointerId || state.locked) return;
+      const dx = e.clientX - gState.startX, dy = e.clientY - gState.startY;
+      if (!gState.swiping && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) gState.swiping = true;
+      if (!gState.swiping) return;
+      const ratio = -dy / Math.max(180, stage.clientHeight * 0.55);
+      if (gState.side === "left") applyBrightness(gState.startBright + ratio * 1.35, true);
+      else applyVolume(gState.startVol + ratio * 300, true);
+    });
+    const endGesture = e => {
+      if (!gState || gState.id !== e.pointerId) return;
+      const wasSwipe = gState.swiping, side = gState.side;
+      gState = null;
+      if (wasSwipe) return;
+      const now = Date.now();
+      if (now < seekChainUntil && seekChainSide === side) {
+        clearTimeout(tapTimer);
+        seekChainUntil = now + 950;
+        triggerCumulativeSeek(side === "left" ? -1 : 1);
+        return;
+      }
+      if (now - lastTapTime < 280 && lastTapSide === side) {
+        clearTimeout(tapTimer); lastTapTime = 0;
+        seekChainUntil = now + 950; seekChainSide = side;
+        triggerCumulativeSeek(side === "left" ? -1 : 1);
+      } else {
+        lastTapTime = now; lastTapSide = side;
+        clearTimeout(tapTimer); tapTimer = setTimeout(() => toggleControls(), 240);
+      }
+    };
+    gestureLayer.addEventListener("pointerup", endGesture);
+    gestureLayer.addEventListener("pointercancel", endGesture);
+
+    function toggleLock() { state.locked = !state.locked; stage.classList.toggle('locked', state.locked); updateFullscreenUI(); if (!state.locked) showControls(); }
+    function togglePlayPause() { video.paused ? video.play().catch(() => {}) : video.pause(); showControls(); }
+    function seekBy(sec) {
+      if (!Number.isFinite(video.duration)) return;
+      video.currentTime = Math.max(0, Math.min(video.duration, (video.currentTime || 0) + sec));
+      updateTimeUI(); renderCaptionCue(); resetHideTimer();
+    }
+    function toggleTimeRemaining() { state.showRemaining = !state.showRemaining; updateTimeUI(); resetHideTimer(); }
+    function updateTimeUI() {
+      const cur = video.currentTime || 0, dur = Number.isFinite(video.duration) ? video.duration : 0;
+      if (!state.isDraggingSeek) {
+        document.getElementById('timeCurrent').textContent = fmtTime(cur);
+        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+        document.getElementById('seekFill').style.width = `${pct}%`;
+        document.getElementById('seekThumb').style.left = `${pct}%`;
+      }
+      document.getElementById('timeDuration').textContent = state.showRemaining && dur > 0 ? `-${fmtTime(Math.max(0, dur - cur))}` : fmtTime(dur);
+      if (dur > 0 && video.buffered.length > 0) {
+        document.getElementById('seekBuffer').style.width = `${Math.min(100, (video.buffered.end(video.buffered.length - 1) / dur) * 100)}%`;
+      }
+    }
+
+    const seekArea = document.getElementById('seekTrackArea');
+    let seekOrigin = 0;
+    function updateSeekDrag(clientX) {
+      const rect = seekArea.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const dur = Number.isFinite(video.duration) ? video.duration : 0, target = ratio * dur, pct = ratio * 100;
+      document.getElementById('seekFill').style.width = `${pct}%`;
+      document.getElementById('seekThumb').style.left = `${pct}%`;
+      document.getElementById('timeCurrent').textContent = fmtTime(target);
+      const preview = document.getElementById('seekPreview');
+      preview.style.left = `${pct}%`;
+      const diff = Math.round(target - seekOrigin);
+      preview.textContent = Math.abs(diff) >= 1 ? `${fmtTime(target)} (${diff > 0 ? '+' : '-'}${fmtTime(Math.abs(diff))})` : fmtTime(target);
+      return target;
+    }
+    seekArea.addEventListener('pointerdown', e => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      state.isDraggingSeek = true; seekOrigin = video.currentTime || 0;
+      seekArea.classList.add('dragging'); seekArea.setPointerCapture(e.pointerId);
+      updateSeekDrag(e.clientX); clearTimeout(state.hideTimer);
+    });
+    seekArea.addEventListener('pointermove', e => { if (state.isDraggingSeek) updateSeekDrag(e.clientX); });
+    const endSeekDrag = e => {
+      if (!state.isDraggingSeek) return;
+      const target = updateSeekDrag(e.clientX);
+      state.isDraggingSeek = false; seekArea.classList.remove('dragging');
+      video.currentTime = target; renderCaptionCue(); resetHideTimer();
+    };
+    seekArea.addEventListener('pointerup', endSeekDrag);
+    seekArea.addEventListener('pointercancel', endSeekDrag);
+
+    async function goBack() {
+      await exitFullscreenAndUnlock();
+      if (history.length > 1 && document.referrer.includes(location.host)) history.back();
+      else location.href = state.backUrl || '/';
+    }
+    function toggleMute() { applyVolume(state.volumePct === 0 ? 100 : 0, true); resetHideTimer(); }
+    async function togglePip() {
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else if (document.pictureInPictureEnabled) await video.requestPictureInPicture();
+      } catch { showToast('PiP unavailable'); }
+      resetHideTimer();
+    }
+    function cycleResizeMode() {
+      state.resizeIdx = (state.resizeIdx + 1) % state.resizeModes.length;
+      const m = state.resizeModes[state.resizeIdx];
+      video.style.objectFit = m.fit;
+      document.getElementById('resizeLabel').textContent = m.label;
+      showToast(`Aspect: ${m.label}`); resetHideTimer();
+    }
+
+    /* MODALS */
+    function closeMenu(id) { document.getElementById(id).classList.remove('open'); resetHideTimer(); }
+    function openSourceMenu() { clearTimeout(state.hideTimer); renderSourceMenu(); document.getElementById('sourceModal').classList.add('open'); }
+    function renderSourceMenu() {
+      document.getElementById('serverMenuCol').innerHTML = state.streams.length ? state.streams.map((s, idx) => `
+        <button class="menu-row ${idx === state.activeStreamIdx ? 'selected' : ''}" onclick="selectStream(${idx}); closeMenu('sourceModal')">
+          <div class="menu-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg></div>
+          <div class="menu-row-main"><div class="menu-row-title">${esc(s.server || `Server ${idx + 1}`)}</div><div class="menu-row-sub">${esc(s.type || 'stream')}</div></div>
+          ${s.quality ? `<span class="menu-row-tag">${esc(s.quality)}</span>` : ''}
+        </button>
+      `).join('') : '<div style="text-align:center;color:#999;padding:18px;">No servers</div>';
+
+      const qCol = document.getElementById('qualityMenuCol');
+      if (state.hlsLevels.length > 1) {
+        const items = [{ idx: -1, title: 'Auto', sub: 'Adaptive bitrate' }, ...state.hlsLevels.map((l, i) => ({
+          idx: i, title: l.height ? `${l.height}p` : `Level ${i + 1}`,
+          sub: [l.bitrate ? `${(l.bitrate / 1e6).toFixed(1)} Mbps` : '', l.width && l.height ? `${l.width}x${l.height}` : ''].filter(Boolean).join(' · '),
+        }))];
+        qCol.innerHTML = items.map(q => `
+          <button class="menu-row ${q.idx === state.selectedLevel ? 'selected' : ''}" onclick="setQuality(${q.idx}); closeMenu('sourceModal')">
+            <div class="menu-row-icon"><span style="font-size:11px;font-weight:800;">HD</span></div>
+            <div class="menu-row-main"><div class="menu-row-title">${esc(q.title)}</div>${q.sub ? `<div class="menu-row-sub">${esc(q.sub)}</div>` : ''}</div>
+          </button>
+        `).join('');
+      } else qCol.innerHTML = '<div style="text-align:center;color:#999;font-size:13px;padding:18px;">Single quality stream</div>';
+    }
+    function setQuality(level) { state.selectedLevel = level; if (state.hls) state.hls.currentLevel = level; }
+
+    function openListModal(title, html) {
+      clearTimeout(state.hideTimer);
+      document.getElementById('listModalTitle').textContent = title;
+      document.getElementById('listModalBody').innerHTML = html;
+      document.getElementById('listModal').classList.add('open');
+    }
+    function openSpeedModal() {
+      const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+      openListModal('Playback Speed', speeds.map(sp => `
+        <button class="menu-row ${video.playbackRate === sp ? 'selected' : ''}" onclick="setSpeed(${sp}); closeMenu('listModal')">
+          <div class="menu-row-main"><div class="menu-row-title">${sp}x${sp === 1 ? ' (Normal)' : ''}</div></div>
+        </button>
+      `).join(''));
+    }
+    function setSpeed(sp) { video.playbackRate = sp; document.getElementById('speedLabel').textContent = `${sp}x`; }
+
+    /* CAPTIONS */
+    function hexToRgba(hex, alpha) {
+      const h = (hex || '#000000').replace('#', '');
+      return `rgba(${parseInt(h.slice(0,2),16)||0}, ${parseInt(h.slice(2,4),16)||0}, ${parseInt(h.slice(4,6),16)||0}, ${alpha})`;
+    }
+    function applyCaptionStyle() {
+      const cs = state.cap;
+      localStorage.setItem('denzkie_caption_style', JSON.stringify(cs));
+      const ov = document.getElementById('captionOverlay'), cue = document.getElementById('captionCue');
+      ov.classList.remove('loc-bottom', 'loc-middle', 'loc-top');
+      ov.classList.add(`loc-${cs.location}`);
+      [cue, document.getElementById('capPreviewCue')].forEach(el => {
+        if (!el) return;
+        el.style.fontFamily = cs.font;
+        el.style.fontSize = `${cs.fontSize}px`;
+        el.style.color = cs.color;
+        el.style.backgroundColor = hexToRgba(cs.bgColor, cs.bgOpacity);
+        el.style.textShadow = cs.bgOpacity < 0.25 ? '0 2px 6px rgba(0,0,0,0.95), 0 0 2px #000' : '0 1px 3px rgba(0,0,0,0.6)';
+      });
+    }
+    function parseVttTime(str) {
+      const p = String(str || '').trim().replace(',', '.').split(':').map(Number);
+      if (p.some(Number.isNaN)) return 0;
+      if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+      if (p.length === 2) return p[0]*60 + p[1];
+      return p[0] || 0;
+    }
+    function parseVttCues(vtt) {
+      const cues = [];
+      for (const blk of String(vtt || '').replace(/\r+/g, '').split(/\n{2,}/)) {
+        const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+        const idx = lines.findIndex(l => l.includes('-->'));
+        if (idx === -1) continue;
+        const [sRaw, rest] = lines[idx].split('-->');
+        const start = parseVttTime(sRaw), end = parseVttTime(String(rest || '').trim().split(/\s+/)[0]);
+        const text = lines.slice(idx + 1).join('\n').replace(/<[^>]+>/g, '');
+        if (text && end > start) cues.push({ start, end, text });
+      }
+      return cues;
+    }
+    function renderCaptionCue() {
+      const ov = document.getElementById('captionOverlay'), cueEl = document.getElementById('captionCue');
+      const sub = state.parsedSubs[state.activeSubIdx];
+      if (!sub || state.activeSubIdx < 0) { ov.classList.remove('show'); return; }
+      const t = video.currentTime * (state.cap.speed || 1);
+      const active = sub.cues.filter(c => t >= c.start && t <= c.end).map(c => c.text);
+      if (active.length) { cueEl.textContent = active.join('\n'); ov.classList.add('show'); }
+      else ov.classList.remove('show');
+    }
+    function openSubModal() {
+      const settingsRow = `
+        <button class="menu-row" onclick="openCaptionSettingsModal()">
+          <div class="menu-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+          <div class="menu-row-main"><div class="menu-row-title">Caption Settings</div><div class="menu-row-sub">Font, size, color, background, location &amp; speed</div></div>
+        </button>`;
+      const tracksHtml = state.parsedSubs.length ? [
+        `<button class="menu-row ${state.activeSubIdx === -1 ? 'selected' : ''}" onclick="selectSubtitle(-1); closeMenu('listModal')"><div class="menu-row-main"><div class="menu-row-title">Off</div></div></button>`,
+        ...state.parsedSubs.map((t, i) => `
+          <button class="menu-row ${state.activeSubIdx === i ? 'selected' : ''}" onclick="selectSubtitle(${i}); closeMenu('listModal')">
+            <div class="menu-row-main"><div class="menu-row-title">${esc(t.label)}</div><div class="menu-row-sub">${esc(t.language || '')}</div></div>
+          </button>`)
+      ].join('') : '<div style="text-align:center;color:#999;padding:14px;">No subtitles available for this stream.</div>';
+      openListModal('Subtitles', settingsRow + tracksHtml);
+    }
+    function selectSubtitle(idx) {
+      state.activeSubIdx = idx;
+      const sub = state.parsedSubs[idx];
+      document.getElementById('subLabel').textContent = idx === -1 || !sub ? 'Subtitles' : sub.label;
+      renderCaptionCue();
+    }
+    function setCap(k, v, rerender = true) {
+      state.cap[k] = v;
+      applyCaptionStyle();
+      renderCaptionCue();
+      if (rerender) openCaptionSettingsModal();
+    }
+    function openCaptionSettingsModal() {
+      const cs = state.cap;
+      const fonts = [
+        { n: 'Sans', v: 'system-ui, -apple-system, sans-serif' },
+        { n: 'Serif', v: 'Georgia, serif' },
+        { n: 'Mono', v: 'ui-monospace, monospace' },
+        { n: 'Rounded', v: 'ui-rounded, "Trebuchet MS", sans-serif' },
+        { n: 'Casual', v: '"Comic Sans MS", cursive' },
+      ];
+      const fgColors = ['#FFFFFF', '#FFEB3B', '#00E5FF', '#76FF03', '#FF80AB'];
+      const bgColors = ['#000000', '#1E1E1E', '#0D1B2A', '#3B0D0C'];
+      const locs = ['bottom', 'middle', 'top'];
+      const speeds = [0.9, 0.95, 1.0, 1.05, 1.1];
+
+      openListModal('Caption Settings', `
+        <div class="cap-preview"><div class="caption-cue" id="capPreviewCue">Sample Subtitle Text</div></div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Font</span></div>
+          <div class="cap-pills">${fonts.map(f => `<button class="cap-pill ${cs.font === f.v ? 'active' : ''}" onclick='setCap("font", ${JSON.stringify(f.v)})'>${f.n}</button>`).join('')}</div>
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Font Size</span><span class="cap-val" id="capSizeVal">${cs.fontSize}px</span></div>
+          <input class="cap-range" type="range" min="12" max="40" step="1" value="${cs.fontSize}" oninput="setCap('fontSize', Number(this.value), false); document.getElementById('capSizeVal').textContent=this.value+'px'" />
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Font Color</span><span class="cap-val">${cs.color}</span></div>
+          <div class="cap-pills">
+            ${fgColors.map(c => `<button class="cap-swatch ${cs.color.toUpperCase() === c ? 'active' : ''}" style="background:${c}" onclick="setCap('color','${c}')"></button>`).join('')}
+            <input type="color" value="${cs.color}" onchange="setCap('color', this.value)" style="width:28px;height:28px;border:none;background:none;" />
+          </div>
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Background Color</span><span class="cap-val">${cs.bgColor}</span></div>
+          <div class="cap-pills">
+            ${bgColors.map(c => `<button class="cap-swatch ${cs.bgColor.toUpperCase() === c ? 'active' : ''}" style="background:${c}" onclick="setCap('bgColor','${c}')"></button>`).join('')}
+            <input type="color" value="${cs.bgColor}" onchange="setCap('bgColor', this.value)" style="width:28px;height:28px;border:none;background:none;" />
+          </div>
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Background Opacity</span><span class="cap-val" id="capOpVal">${Math.round(cs.bgOpacity * 100)}%</span></div>
+          <input class="cap-range" type="range" min="0" max="100" step="5" value="${Math.round(cs.bgOpacity * 100)}" oninput="setCap('bgOpacity', Number(this.value)/100, false); document.getElementById('capOpVal').textContent=this.value+'%'" />
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Location</span></div>
+          <div class="cap-pills">${locs.map(l => `<button class="cap-pill ${cs.location === l ? 'active' : ''}" onclick="setCap('location','${l}')">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
+        </div>
+        <div class="cap-group">
+          <div class="cap-head"><span>Subtitle Speed</span><span class="cap-val">${cs.speed}x</span></div>
+          <div class="cap-pills">${speeds.map(sp => `<button class="cap-pill ${cs.speed === sp ? 'active' : ''}" onclick="setCap('speed',${sp})">${sp}x</button>`).join('')}</div>
+        </div>
+        <button class="menu-row" onclick="openSubModal()"><div class="menu-row-main"><div class="menu-row-title">&#8592; Back to Subtitles</div></div></button>
+      `);
+      applyCaptionStyle();
+    }
+
+    function openSleepModal() {
+      const opts = [{ min: 0, label: 'Off' }, { min: 15, label: '15 minutes' }, { min: 30, label: '30 minutes' }, { min: 60, label: '60 minutes' }];
+      openListModal('Sleep Timer', opts.map(o => `<button class="menu-row" onclick="setSleepTimer(${o.min}); closeMenu('listModal')"><div class="menu-row-main"><div class="menu-row-title">${o.label}</div></div></button>`).join(''));
+    }
+    function setSleepTimer(m) {
+      clearTimeout(state.sleepTimer);
+      document.getElementById('sleepTopBtn').classList.toggle('active', m > 0);
+      if (m > 0) { state.sleepTimer = setTimeout(() => { video.pause(); showToast('Sleep timer paused playback'); document.getElementById('sleepTopBtn').classList.remove('active'); }, m * 60000); showToast(`Sleep timer: ${m}m`); }
+      else showToast('Sleep timer off');
+    }
+    function openEpisodesModal() {
+      openListModal('Episodes', state.queue.map((ep, i) => `
+        <button class="menu-row ${i === state.queueIdx ? 'selected' : ''}" onclick="playQueueIndex(${i}); closeMenu('listModal')">
+          <div class="menu-row-main"><div class="menu-row-title">${esc(ep.title)}</div>${ep.sub ? `<div class="menu-row-sub">${esc(ep.sub)}</div>` : ''}</div>
+          <span class="menu-row-tag">${i === state.queueIdx ? 'Playing' : 'Play'}</span>
+        </button>
+      `).join(''));
+    }
+    function openMoreMenu() {
+      const s = state.streams[state.activeStreamIdx];
+      openListModal('Settings', `
+        <button class="menu-row" onclick="closeMenu('listModal'); openSourceMenu()"><div class="menu-row-main"><div class="menu-row-title">Server &amp; Quality</div><div class="menu-row-sub">${esc(s?.server || 'Auto')}</div></div></button>
+        <button class="menu-row" onclick="closeMenu('listModal'); openSubModal()"><div class="menu-row-main"><div class="menu-row-title">Subtitles &amp; Caption Settings</div></div></button>
+        <button class="menu-row" onclick="closeMenu('listModal'); openSpeedModal()"><div class="menu-row-main"><div class="menu-row-title">Playback Speed</div><div class="menu-row-sub">${video.playbackRate}x</div></div></button>
+        <button class="menu-row" onclick="closeMenu('listModal'); cycleResizeMode()"><div class="menu-row-main"><div class="menu-row-title">Video Aspect</div><div class="menu-row-sub">${state.resizeModes[state.resizeIdx].label}</div></div></button>
+        ${s?.link ? `<button class="menu-row" onclick="window.open('${esc(s.link)}','_blank'); closeMenu('listModal')"><div class="menu-row-main"><div class="menu-row-title">Open Direct Stream URL</div></div></button>` : ''}
+      `);
+    }
+
+    /* AUTO-NEXT */
+    let autoNextArmed = false;
+
+    function startAutoNext() {
+      if (state.autoNextTimer) return;
+      if (state.autoNextCancelled) return;
+      if (state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1) return;
+      const triggerIdx = state.queueIdx;
+      state.autoNextRemaining = 8;
+      const card = document.getElementById('autoNextCard'), txt = document.getElementById('autoNextText');
+      txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
+      card.classList.add('show');
+      state.autoNextTimer = setInterval(() => {
+        if (state.queueIdx !== triggerIdx) {
+          clearInterval(state.autoNextTimer);
+          state.autoNextTimer = null;
+          card.classList.remove('show');
+          return;
+        }
+        state.autoNextRemaining -= 1;
+        if (state.autoNextRemaining <= 0) {
+          clearInterval(state.autoNextTimer);
+          state.autoNextTimer = null;
+          card.classList.remove('show');
+          if (state.queueIdx === triggerIdx) playNextEpisode();
+        } else {
+          txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
+        }
+      }, 1000);
+    }
+    function cancelAutoNext() {
+      clearInterval(state.autoNextTimer);
+      state.autoNextTimer = null;
+      state.autoNextCancelled = true;
+      document.getElementById('autoNextCard').classList.remove('show');
+    }
+
+    /* STREAM LOADER */
+    function updateQueueButtons() {
+      const hasQ = state.queue.length > 1 && state.queueIdx >= 0;
+      document.getElementById('episodesCtrlBtn').style.display = hasQ ? 'inline-flex' : 'none';
+      document.getElementById('nextCtrlBtn').style.display = hasQ && state.queueIdx < state.queue.length - 1 ? 'inline-flex' : 'none';
+    }
+    function playQueueIndex(idx) {
+      const entry = state.queue[idx];
+      if (!entry) return;
+      clearInterval(state.autoNextTimer);
+      state.autoNextTimer = null;
+      state.autoNextRemaining = 0;
+      state.autoNextCancelled = false;
+      autoNextArmed = false;
+      document.getElementById('autoNextCard').classList.remove('show');
+
+      state.queueIdx = idx;
+      state.provider = entry.provider; state.link = entry.link; state.type = entry.type; state.title = entry.title; state.sub = entry.sub || '';
+      history.replaceState(null, '', `/player.html?${new URLSearchParams({ provider: state.provider, link: state.link, type: state.type, title: state.title, sub: state.sub, idx: String(idx) }).toString()}`);
+      loadCurrentStream();
+    }
+    function playNextEpisode() {
+      if (state.queueIdx + 1 >= state.queue.length) return;
+      playQueueIndex(state.queueIdx + 1);
+    }
+
+    async function api(path) {
+      const r = await fetch(`${path}${path.includes('?') ? '&' : '?'}source=${encodeURIComponent(state.source)}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Request failed');
+      return j;
+    }
+    function encodeHeaders(h) {
+      if (!h || !Object.keys(h).length) return '';
+      return '&h=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(h)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+    }
+    const customHeaderKeysOf = s => Object.keys(s.headers || {}).filter(k => k.toLowerCase() !== 'user-agent');
+    const isHlsStream = s => ['m3u8','hls'].includes(String(s?.type||'').toLowerCase()) || String(s?.type||'').toLowerCase().includes('mpegurl') || /\.m3u8(\?|#|$)/i.test(String(s?.link||''));
+
+    async function loadCurrentStream() {
+      updateQueueButtons(); state.triedStreams.clear();
+      autoNextArmed = false;
+
+      document.title = `${state.title} — Denzkie TV`;
+      document.getElementById('playerTitle').textContent = state.title;
+      document.getElementById('playerSub').textContent = state.sub || state.provider;
+      document.getElementById('playerStatus').textContent = '';
+      setBuffering(true, 'Extracting stream links...');
+      if (!state.provider || !state.link) { setBuffering(false); document.getElementById('playerStatus').textContent = 'Missing stream link'; return; }
+      try {
+        const { streams } = await api(`/api/streams?provider=${encodeURIComponent(state.provider)}&link=${encodeURIComponent(state.link)}&type=${encodeURIComponent(state.type)}`);
+        const rank = s => {
+          const sl = String(s.link||'').toLowerCase(), st = String(s.type||'').toLowerCase(), direct = customHeaderKeysOf(s).length === 0;
+          if (String(s.server||'').toLowerCase().includes('download only')) return 99;
+          if (direct && (st === 'mp4' || sl.includes('.mp4'))) return 0;
+          if (direct && (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8'))) return 1;
+          if (direct) return 2;
+          if (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8')) return 3;
+          if (st === 'mp4' || sl.includes('.mp4')) return 4;
+          return 5;
+        };
+        const qPref = s => {
+          const q = `${s.quality || ""} ${s.server || ""}`.toLowerCase();
+          if (q.includes("720")) return 0;
+          if (q.includes("480")) return 1;
+          return 2;
+        };
+        state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
+        if (!state.streams.length) { setBuffering(false); document.getElementById('playerStatus').textContent = 'No streams returned'; return; }
+
+        selectStream(0);
+      } catch (e) { setBuffering(false); document.getElementById('playerStatus').textContent = `Error: ${e.message}`; }
+    }
+
+    const srtToVtt = srt => 'WEBVTT\n\n' + srt.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+    async function loadSubtitles(subtitles = [], headers = {}) {
+      state.parsedSubs = []; state.activeSubIdx = -1;
+      document.getElementById('subLabel').textContent = 'Subtitles';
+      renderCaptionCue();
+      const hParam = encodeHeaders(headers);
+      for (let i = 0; i < subtitles.length; i++) {
+        const sub = subtitles[i];
+        if (!sub?.uri) continue;
+        try {
+          const res = await fetch(`/api/proxy?url=${encodeURIComponent(sub.uri)}${hParam}`);
+          if (!res.ok) continue;
+          const raw = await res.text();
+          const vtt = raw.trimStart().startsWith('WEBVTT') ? raw : srtToVtt(raw);
+          const cues = parseVttCues(vtt);
+          if (cues.length) state.parsedSubs.push({ label: sub.title || sub.language || `Sub ${i+1}`, language: sub.language || 'en', cues });
+        } catch {}
+      }
+      const engIdx = state.parsedSubs.findIndex(sub => {
+        const lang = String(sub.language || "").trim().toLowerCase();
+        const label = String(sub.label || "").trim().toLowerCase();
+        return /^en([-_]|$)|^eng$/i.test(lang) || / english | eng /i.test(lang) || / english | eng /i.test(label);
+      });
+      selectSubtitle(engIdx !== -1 ? engIdx : -1);
+    }
+
+    function selectStream(idx, opts = {}) {
+      const s = state.streams[idx];
+      if (!s) return;
+      state.activeStreamIdx = idx; state.triedStreams.add(idx); state.hlsLevels = []; state.selectedLevel = -1;
+      document.getElementById('serverLabel').textContent = s.server || 'Server';
+
+      video.onerror = null; video.onloadedmetadata = null;
+      video.pause(); video.removeAttribute('src'); video.load();
+      if (state.hls) { state.hls.destroy(); state.hls = null; }
+
+      const isHls = opts.forceHls ? true : (opts.forceNative ? false : isHlsStream(s));
+      const isMixed = location.protocol === 'https:' && /^http:\/\//i.test(s.link || '');
+      const needsProxy = !!opts.forceProxy || state.volumePct > 100 || isHls || isMixed || customHeaderKeysOf(s).length > 0;
+      state.currentNeedsProxy = needsProxy;
+      const playUrl = needsProxy ? `/api/proxy?url=${encodeURIComponent(s.link)}${encodeHeaders(s.headers)}` : s.link;
+      document.getElementById('playerStatus').textContent = `${s.server || 'Server'}${s.quality ? ' · ' + s.quality : ''} · ${needsProxy ? 'Proxied' : 'Direct'}`;
+
+      const savedTime = opts.resumeAt ?? (getStore('denzkie_progress', {})[state.link] || 0);
+      let failed = false;
+      const handleFail = reason => {
+        if (failed) return; failed = true;
+        if (!needsProxy && !opts.forceProxy) { selectStream(idx, { ...opts, forceProxy: true }); return; }
+        if (!isHls && !opts.triedHlsFlip && window.Hls && Hls.isSupported()) { selectStream(idx, { ...opts, forceProxy: true, forceHls: true, triedHlsFlip: true }); return; }
+        if (isHls && !opts.triedNativeFlip) { selectStream(idx, { ...opts, forceProxy: true, forceNative: true, triedNativeFlip: true }); return; }
+        const nextIdx = state.streams.findIndex((_, i) => !state.triedStreams.has(i));
+        if (nextIdx !== -1 && state.triedStreams.size < 4) { selectStream(nextIdx); return; }
+        setBuffering(false); document.getElementById('playerStatus').textContent = `Playback failed (${reason || 'error'}) — tap Server`; showControls();
+      };
+
+      const startPlayback = () => {
+        if (savedTime > 5 && savedTime < (video.duration || Infinity) - 5) video.currentTime = savedTime;
+        applyVolume(state.volumePct); applyBrightness(state.brightness);
+        video.play().catch(() => { setBuffering(false); showControls(); });
+        if (!state.userExitedFs) enterFullscreenLandscape();
+      };
+
+      setBuffering(true, `Loading ${s.server || 'stream'}...`);
+      if (isHls && window.Hls && Hls.isSupported()) {
+        let rec = false;
+        state.hls = new Hls({ enableWorker: true, maxBufferLength: 30, manifestLoadingTimeOut: 15000, fragLoadingTimeOut: 20000 });
+        state.hls.loadSource(playUrl); state.hls.attachMedia(video);
+        state.hls.on(Hls.Events.ERROR, (_, d) => {
+          if (!d.fatal) return;
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !rec) { rec = true; state.hls.recoverMediaError(); return; }
+          handleFail(d.details || d.type);
+        });
+        function pickDefaultHlsLevel(levels) {
+          if (!Array.isArray(levels) || levels.length <= 1) return -1;
+          const i720 = levels.findIndex(l => l.height === 720);
+          if (i720 !== -1) return i720;
+          const i480 = levels.findIndex(l => l.height === 480);
+          if (i480 !== -1) return i480;
+          let bestIdx = -1, bestDiff = Infinity;
+          levels.forEach((l, i) => {
+            if (l.height && l.height >= 400 && l.height <= 760) {
+              const d = Math.abs(l.height - 720);
+              if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+            }
+          });
+          return bestIdx;
+        }
+        state.hls.on(Hls.Events.MANIFEST_PARSED, (_, d) => {
+          state.hlsLevels = d.levels || [];
+          const defLvl = pickDefaultHlsLevel(state.hlsLevels);
+          if (defLvl !== -1) {
+            state.selectedLevel = defLvl;
+            state.hls.currentLevel = defLvl;
+          }
+          startPlayback();
+        });
+      } else {
+        video.onerror = () => handleFail(({1:'Aborted',2:'Network error',3:'Decode error',4:'Format/CORS error'})[video.error?.code] || 'Media error');
+        video.onloadedmetadata = startPlayback;
+        video.src = playUrl; video.load();
+      }
+      loadSubtitles(s.subtitles || [], s.headers || {});
+    }
+
+    const playSvg = '<path d="M8 5v14l11-7z"/>', pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    video.addEventListener('play', () => {
+      document.getElementById('playPauseIcon').innerHTML = pauseSvg;
+      resetHideTimer();
+    });
+    video.addEventListener('pause', () => {
+      document.getElementById('playPauseIcon').innerHTML = playSvg;
+      clearTimeout(state.hideTimer);
+      stage.classList.add('controls-visible');
+    });
+    ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => setBuffering(false)));
+    video.addEventListener('waiting', () => { if (!video.paused) setBuffering(true, 'Buffering...'); });
+
+    video.addEventListener('playing', () => { autoNextArmed = true; }, { passive: true });
+    video.addEventListener('ended', () => {
+      if (!autoNextArmed) return;
+      autoNextArmed = false;
+      startAutoNext();
+    });
+
+    let lastSave = 0;
+    video.addEventListener('timeupdate', () => {
+      updateTimeUI(); renderCaptionCue();
+      const now = Date.now();
+      if (!state.link || now - lastSave < 4000) return;
+      lastSave = now;
+      if (video.currentTime > 3) { const p = getStore('denzkie_progress', {}); p[state.link] = Math.floor(video.currentTime); setStore('denzkie_progress', p); }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { ['sourceModal','listModal'].forEach(closeMenu); if (isFullscreen()) { state.userExitedFs = true; exitFullscreenAndUnlock(); } }
+      else if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); togglePlayPause(); }
+      else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') triggerCumulativeSeek(-1);
+      else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') triggerCumulativeSeek(1);
+      else if (e.key.toLowerCase() === 'm') toggleMute();
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+    });
+
+    applySavedSeed(); applyCaptionStyle(); applyVolume(state.volumePct); applyBrightness(state.brightness);
+    updateFullscreenUI(); enterFullscreenLandscape(); loadCurrentStream();
+  </script>
+</body>
+</html>
