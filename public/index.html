@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"></script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -1000,6 +1001,13 @@
     function goToDetail(key) {
       const item = state.itemMap.get(key);
       if (!item) return;
+      if (window.aclib && typeof window.aclib.runInterstitial === 'function') {
+        try {
+          aclib.runInterstitial({
+            zoneId: '12579602',
+          });
+        } catch (e) {}
+      }
       const params = new URLSearchParams({
         provider: item.provider || state.provider,
         link: item.link,
