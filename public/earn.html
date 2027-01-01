@@ -2,31 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Watch Ads & Earn Points</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Earn Points - Denzkie TV</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
 
   <!-- Ad Network SDK -->
   <script src="https://libtl.com/sdk.js" data-zone="12617177" data-sdk="show_12617177"></script>
 
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
+      --bg: #0f0f0f;
+      --surface-low: #1a1a1a;
+      --surface-container: #242424;
+      --surface-high: #303030;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f5f0ef;
+      --muted: #b5acab;
+      --primary: #ffffff;
+      --on-primary: #17100f;
       --accent: #10b981;
       --accent-hover: #059669;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
       --danger: #ef4444;
+      --gold: #fbbf24;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -34,47 +41,381 @@
       color: var(--text);
       min-height: 100vh;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      padding: 20px;
+      padding: 20px 16px 40px;
     }
 
-    .container {
+    .topbar {
       width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 10px;
     }
 
-    .header {
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: var(--surface-high);
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      padding: 5px 10px 5px 6px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .signout-mini {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .signout-mini:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .loading-box {
       text-align: center;
-      margin-bottom: 24px;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
 
-    .header h1 {
-      font-size: 1.5rem;
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* AUTH SECTION */
+    .auth-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .auth-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      object-fit: cover;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
       margin-bottom: 6px;
     }
 
-    .header p {
-      font-size: 0.9rem;
+    .auth-header p {
+      font-size: 0.88rem;
       color: var(--muted);
     }
 
-    .balance-box {
-      background: linear-gradient(135deg, #1e3a8a, #0f172a);
-      border: 1px solid #3b82f644;
-      border-radius: 16px;
-      padding: 24px;
+    .google-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1f1f1f;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.94rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .google-btn:hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+
+    .google-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .google-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-container);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .auth-tab.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .form-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      font-size: 0.84rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .form-error.show {
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface-high);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: #3d3d3d;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .guest-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .guest-btn:hover {
+      background: var(--surface-high);
+      color: var(--text);
+    }
+
+    /* EARN DASHBOARD */
+    .header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .guest-banner {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .guest-banner button {
+      background: var(--gold);
+      color: #17100f;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .balance-box {
+      background: linear-gradient(135deg, #242424, #141414);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 20px;
     }
 
     .balance-label {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 1px;
       color: var(--muted);
@@ -84,7 +425,7 @@
     .balance-value {
       font-size: 2.75rem;
       font-weight: 800;
-      color: #fbbf24;
+      color: var(--gold);
     }
 
     .balance-value span {
@@ -96,14 +437,14 @@
     .ad-actions {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      margin-bottom: 24px;
+      gap: 12px;
+      margin-bottom: 22px;
     }
 
     .ad-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 16px;
       padding: 16px;
       display: flex;
       justify-content: space-between;
@@ -112,7 +453,7 @@
     }
 
     .ad-info h3 {
-      font-size: 1rem;
+      font-size: 0.98rem;
       margin-bottom: 4px;
     }
 
@@ -123,10 +464,10 @@
 
     .btn {
       border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
       color: white;
       cursor: pointer;
       white-space: nowrap;
@@ -143,11 +484,11 @@
     }
 
     .btn-primary {
-      background: var(--primary);
+      background: var(--blue);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
+      background: var(--blue-hover);
     }
 
     .btn-accent {
@@ -159,7 +500,7 @@
     }
 
     .history-section h4 {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--muted);
       margin-bottom: 10px;
       display: flex;
@@ -178,7 +519,7 @@
 
     .history-list {
       list-style: none;
-      max-height: 150px;
+      max-height: 170px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -186,10 +527,10 @@
     }
 
     .history-item {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 8px 12px;
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
       font-size: 0.82rem;
       display: flex;
       justify-content: space-between;
@@ -203,7 +544,7 @@
 
     .empty-history {
       text-align: center;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
       padding: 12px;
     }
@@ -213,17 +554,19 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(80px);
-      background: #1e293b;
+      background: var(--surface-container);
       color: white;
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--border);
       padding: 12px 20px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
       opacity: 0;
-      transition: all 0.3s ease;
+      transition: all 0.28s ease;
       z-index: 1000;
+      max-width: 90vw;
+      text-align: center;
     }
 
     .toast.show {
@@ -237,7 +580,110 @@
 </head>
 <body>
 
-  <div class="container">
+  <!-- Top Navigation -->
+  <div class="topbar">
+    <a class="back-link" href="/index.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>Back to Home</span>
+    </a>
+
+    <div class="user-chip hidden" id="userChip">
+      <div class="avatar" id="userAvatar">U</div>
+      <span id="userNameChip">User</span>
+      <button type="button" class="signout-mini" id="btnSignOut">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- INITIAL LOADING VIEW -->
+  <div class="card" id="loadingSection">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div>Connecting to your account...</div>
+    </div>
+  </div>
+
+  <!-- AUTH VIEW -->
+  <div class="card hidden" id="authSection">
+    <div class="auth-header">
+      <img class="auth-logo" src="/logo.png" alt="Denzkie TV" onerror="this.style.display='none'" />
+      <h1>Welcome to Denzkie Earn</h1>
+      <p>Sign in with Google or Email to save your points</p>
+    </div>
+
+    <div class="form-error" id="authError"></div>
+
+    <!-- Continue with Google -->
+    <button type="button" class="google-btn" id="btnGoogleSignIn">
+      <svg width="18" height="18" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <div class="divider">or use email</div>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabSignIn">Sign In</button>
+      <button type="button" class="auth-tab" id="tabSignUp">Sign Up</button>
+    </div>
+
+    <!-- Sign In Form -->
+    <form id="signInForm">
+      <div class="form-group">
+        <label for="signinEmail">Email</label>
+        <input class="input" id="signinEmail" type="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label for="signinPassword">Password</label>
+        <div class="input-wrap">
+          <input class="input" id="signinPassword" type="password" placeholder="Enter your password" required autocomplete="current-password" />
+          <button type="button" class="toggle-pw" data-target="signinPassword">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit" id="btnSignInSubmit">Sign In with Email</button>
+    </form>
+
+    <!-- Sign Up Form -->
+    <form id="signUpForm" class="hidden">
+      <div class="form-group">
+        <label for="signupName">Username</label>
+        <input class="input" id="signupName" type="text" placeholder="Your name" required minlength="2" autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label for="signupEmail">Email</label>
+        <input class="input" id="signupEmail" type="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label for="signupPassword">Password</label>
+        <div class="input-wrap">
+          <input class="input" id="signupPassword" type="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password" />
+          <button type="button" class="toggle-pw" data-target="signupPassword">Show</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="signupConfirm">Confirm Password</label>
+        <div class="input-wrap">
+          <input class="input" id="signupConfirm" type="password" placeholder="Re-enter password" required minlength="6" autocomplete="new-password" />
+          <button type="button" class="toggle-pw" data-target="signupConfirm">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit" id="btnSignUpSubmit">Create Account</button>
+    </form>
+
+    <div class="divider">or</div>
+    <button type="button" class="guest-btn" id="btnGuest">Continue as Guest</button>
+  </div>
+
+  <!-- EARN DASHBOARD VIEW -->
+  <div class="card hidden" id="earnSection">
+    <div class="guest-banner hidden" id="guestBanner">
+      <span>Guest mode: Sign in to save points to your account.</span>
+      <button type="button" id="btnGuestSignIn">Sign In</button>
+    </div>
+
     <div class="header">
       <h1>Watch & Earn</h1>
       <p>Complete short ads to collect reward points</p>
@@ -255,7 +701,7 @@
           <h3>Interstitial Video Ad</h3>
           <p>Watch full ad &bull; Earn <strong>+10 PTS</strong></p>
         </div>
-        <button class="btn btn-primary" id="btnInterstitial" onclick="watchInterstitial()">
+        <button type="button" class="btn btn-primary" id="btnInterstitial">
           Watch Ad
         </button>
       </div>
@@ -266,7 +712,7 @@
           <h3>Rewarded Popup Ad</h3>
           <p>Quick popup ad &bull; Earn <strong>+5 PTS</strong></p>
         </div>
-        <button class="btn btn-accent" id="btnPopup" onclick="watchPopup()">
+        <button type="button" class="btn btn-accent" id="btnPopup">
           Watch Pop
         </button>
       </div>
@@ -275,7 +721,7 @@
     <div class="history-section">
       <h4>
         Recent Rewards
-        <button class="clear-btn" onclick="resetDemoData()">Reset</button>
+        <button type="button" class="clear-btn" id="btnClearHistory">Clear History</button>
       </h4>
       <ul class="history-list" id="historyList">
         <li class="empty-history">No ads watched yet.</li>
@@ -285,65 +731,76 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+    import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      updateProfile
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      increment,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCN5SHmgCzIv3bRnI8DMK55aOc1nskQTjY",
+      authDomain: "denzkietv-be132.firebaseapp.com",
+      projectId: "denzkietv-be132",
+      storageBucket: "denzkietv-be132.firebasestorage.app",
+      messagingSenderId: "477241206904",
+      appId: "1:477241206904:web:58570e9e84bc5dea50258d",
+      measurementId: "G-WJX67EST5G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    // Initialize Analytics safely (won't break app if blocked by ad blockers)
+    isSupported()
+      .then((yes) => { if (yes) getAnalytics(app); })
+      .catch(() => {});
+
     const REWARD_INTERSTITIAL = 10;
     const REWARD_POPUP = 5;
+    const GUEST_MODE_KEY = 'denzkie_earn_guest';
+    const GUEST_POINTS_KEY = 'denzkie_guest_points';
+    const GUEST_HISTORY_KEY = 'denzkie_guest_history';
 
-    let points = parseInt(localStorage.getItem('user_points') || '0', 10);
-    let history = JSON.parse(localStorage.getItem('reward_history') || '[]');
+    const loadingSection = document.getElementById('loadingSection');
+    const authSection = document.getElementById('authSection');
+    const earnSection = document.getElementById('earnSection');
+    const userChip = document.getElementById('userChip');
+    const userAvatar = document.getElementById('userAvatar');
+    const userNameChip = document.getElementById('userNameChip');
+    const guestBanner = document.getElementById('guestBanner');
+    const authError = document.getElementById('authError');
 
     const pointsDisplay = document.getElementById('pointsDisplay');
     const historyList = document.getElementById('historyList');
     const btnInterstitial = document.getElementById('btnInterstitial');
     const btnPopup = document.getElementById('btnPopup');
+    const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
     const toastEl = document.getElementById('toast');
 
-    let toastTimeout;
-
-    updateUI();
-
-    function updateUI() {
-      pointsDisplay.innerHTML = `${points.toLocaleString()} <span>PTS</span>`;
-
-      if (history.length === 0) {
-        historyList.innerHTML = '<li class="empty-history">No ads watched yet.</li>';
-        return;
-      }
-
-      historyList.innerHTML = history
-        .slice(0, 10)
-        .map(item => `
-          <li class="history-item">
-            <span>${item.type} &bull; ${item.time}</span>
-            <span class="pts">+${item.amount} PTS</span>
-          </li>
-        `)
-        .join('');
-    }
-
-    function rewardUser(amount, adType) {
-      points += amount;
-      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-      history.unshift({
-        type: adType,
-        amount: amount,
-        time: now
-      });
-
-      history = history.slice(0, 20);
-
-      localStorage.setItem('user_points', points.toString());
-      localStorage.setItem('reward_history', JSON.stringify(history));
-
-      updateUI();
-      showToast(`You earned +${amount} points!`, 'success');
-    }
-
-    function setButtonsDisabled(disabled) {
-      btnInterstitial.disabled = disabled;
-      btnPopup.disabled = disabled;
-    }
+    let currentUser = null;
+    let currentPoints = 0;
+    let currentHistory = [];
+    let isGuest = false;
+    let toastTimeout = null;
 
     function showToast(message, type = 'success') {
       clearTimeout(toastTimeout);
@@ -354,9 +811,215 @@
       }, 3000);
     }
 
-    // 1. Rewarded Interstitial
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.add('show');
+    }
+
+    function clearAuthError() {
+      authError.textContent = '';
+      authError.classList.remove('show');
+    }
+
+    function friendlyAuthError(err) {
+      const code = err?.code || '';
+      switch (code) {
+        case 'auth/popup-closed-by-user':
+          return 'Google sign-in popup was closed before completing.';
+        case 'auth/popup-blocked':
+          return 'Popup was blocked by your browser. Please allow popups for this site.';
+        case 'auth/unauthorized-domain':
+          return 'This domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.';
+        case 'auth/operation-not-allowed':
+          return 'Enable this sign-in method in Firebase Console → Authentication → Sign-in method.';
+        case 'auth/email-already-in-use':
+          return 'An account with this email already exists.';
+        case 'auth/invalid-email':
+          return 'Please enter a valid email address.';
+        case 'auth/weak-password':
+          return 'Password must be at least 6 characters.';
+        case 'auth/invalid-credential':
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+          return 'Invalid email or password.';
+        case 'auth/too-many-requests':
+          return 'Too many attempts. Please wait a moment and try again.';
+        default:
+          return err?.message || 'Authentication failed. Please try again.';
+      }
+    }
+
+    function switchAuthMode(mode) {
+      clearAuthError();
+      const isSignIn = mode === 'signin';
+      document.getElementById('tabSignIn').classList.toggle('active', isSignIn);
+      document.getElementById('tabSignUp').classList.toggle('active', !isSignIn);
+      document.getElementById('signInForm').classList.toggle('hidden', !isSignIn);
+      document.getElementById('signUpForm').classList.toggle('hidden', isSignIn);
+    }
+
+    function escHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderDashboard() {
+      loadingSection.classList.add('hidden');
+      authSection.classList.add('hidden');
+      earnSection.classList.remove('hidden');
+
+      if (isGuest) {
+        userChip.classList.add('hidden');
+        guestBanner.classList.remove('hidden');
+      } else if (currentUser) {
+        const displayName = currentUser.displayName || currentUser.email?.split('@')[0] || 'User';
+        userChip.classList.remove('hidden');
+        guestBanner.classList.add('hidden');
+        userNameChip.textContent = displayName;
+
+        if (currentUser.photoURL) {
+          userAvatar.innerHTML = `<img src="${escHtml(currentUser.photoURL)}" alt="" referrerpolicy="no-referrer" />`;
+          userAvatar.querySelector('img').onerror = () => {
+            userAvatar.textContent = displayName.charAt(0).toUpperCase();
+          };
+        } else {
+          userAvatar.textContent = displayName.charAt(0).toUpperCase();
+        }
+      }
+
+      // Sync with index.html Settings balance
+      localStorage.setItem('user_points', String(currentPoints));
+      pointsDisplay.innerHTML = `${currentPoints.toLocaleString()} <span>PTS</span>`;
+
+      if (!currentHistory.length) {
+        historyList.innerHTML = '<li class="empty-history">No ads watched yet.</li>';
+      } else {
+        historyList.innerHTML = currentHistory
+          .slice(0, 10)
+          .map(item => `
+            <li class="history-item">
+              <span>${escHtml(item.type)} &bull; ${escHtml(item.time)}</span>
+              <span class="pts">+${Number(item.amount) || 0} PTS</span>
+            </li>
+          `)
+          .join('');
+      }
+    }
+
+    function showAuthScreen() {
+      loadingSection.classList.add('hidden');
+      earnSection.classList.add('hidden');
+      userChip.classList.add('hidden');
+      authSection.classList.remove('hidden');
+    }
+
+    function loadGuestState() {
+      isGuest = true;
+      currentUser = null;
+      const pts = parseInt(localStorage.getItem(GUEST_POINTS_KEY) || '0', 10);
+      currentPoints = isNaN(pts) ? 0 : pts;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(GUEST_HISTORY_KEY) || '[]');
+        currentHistory = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        currentHistory = [];
+      }
+      renderDashboard();
+    }
+
+    async function loadOrCreateUserDoc(user, fallbackName = '') {
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+
+      if (snap.exists()) {
+        const data = snap.data();
+        currentPoints = Number(data.points || 0);
+        currentHistory = Array.isArray(data.history) ? data.history : [];
+      } else {
+        const guestPts = parseInt(localStorage.getItem(GUEST_POINTS_KEY) || '0', 10);
+        let guestHist = [];
+        try {
+          guestHist = JSON.parse(localStorage.getItem(GUEST_HISTORY_KEY) || '[]');
+        } catch {}
+
+        currentPoints = isNaN(guestPts) ? 0 : guestPts;
+        currentHistory = Array.isArray(guestHist) ? guestHist.slice(0, 20) : [];
+
+        await setDoc(userRef, {
+          name: fallbackName || user.displayName || user.email?.split('@')[0] || 'User',
+          email: user.email || '',
+          photoURL: user.photoURL || '',
+          points: currentPoints,
+          history: currentHistory,
+          createdAt: serverTimestamp()
+        });
+
+        localStorage.removeItem(GUEST_POINTS_KEY);
+        localStorage.removeItem(GUEST_HISTORY_KEY);
+      }
+    }
+
+    async function rewardUser(amount, adType) {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const entry = { type: adType, amount, time: now };
+
+      if (isGuest) {
+        currentPoints += amount;
+        currentHistory = [entry, ...currentHistory].slice(0, 20);
+        localStorage.setItem(GUEST_POINTS_KEY, String(currentPoints));
+        localStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(currentHistory));
+        renderDashboard();
+        showToast(`You earned +${amount} points!`, 'success');
+        return;
+      }
+
+      if (!currentUser) return;
+
+      const updatedHistory = [entry, ...currentHistory].slice(0, 20);
+      try {
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          points: increment(amount),
+          history: updatedHistory
+        });
+        currentPoints += amount;
+        currentHistory = updatedHistory;
+        renderDashboard();
+        showToast(`You earned +${amount} points!`, 'success');
+      } catch (err) {
+        console.error('Failed to save reward:', err);
+        showToast('Could not save points to Firestore. Check database & rules.', 'error');
+      }
+    }
+
+    async function clearHistory() {
+      if (!confirm('Clear your recent reward history? (Your points balance will be kept)')) return;
+
+      if (isGuest) {
+        currentHistory = [];
+        localStorage.setItem(GUEST_HISTORY_KEY, '[]');
+        renderDashboard();
+        return;
+      }
+
+      if (!currentUser) return;
+      try {
+        await updateDoc(doc(db, 'users', currentUser.uid), { history: [] });
+        currentHistory = [];
+        renderDashboard();
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to clear history.', 'error');
+      }
+    }
+
+    function setButtonsDisabled(disabled) {
+      btnInterstitial.disabled = disabled;
+      btnPopup.disabled = disabled;
+    }
+
     function watchInterstitial() {
-      if (typeof show_12617177 !== 'function') {
+      if (typeof window.show_12617177 !== 'function') {
         showToast('Ad SDK is still loading or blocked by an ad blocker.', 'error');
         return;
       }
@@ -364,10 +1027,8 @@
       setButtonsDisabled(true);
       btnInterstitial.textContent = 'Loading...';
 
-      show_12617177()
-        .then(() => {
-          rewardUser(REWARD_INTERSTITIAL, 'Interstitial Ad');
-        })
+      window.show_12617177()
+        .then(() => rewardUser(REWARD_INTERSTITIAL, 'Interstitial Ad'))
         .catch((err) => {
           console.error('Interstitial ad error:', err);
           showToast('Ad failed to load or was closed early.', 'error');
@@ -378,9 +1039,8 @@
         });
     }
 
-    // 2. Rewarded Popup
     function watchPopup() {
-      if (typeof show_12617177 !== 'function') {
+      if (typeof window.show_12617177 !== 'function') {
         showToast('Ad SDK is still loading or blocked by an ad blocker.', 'error');
         return;
       }
@@ -388,10 +1048,8 @@
       setButtonsDisabled(true);
       btnPopup.textContent = 'Loading...';
 
-      show_12617177('pop')
-        .then(() => {
-          rewardUser(REWARD_POPUP, 'Popup Ad');
-        })
+      window.show_12617177('pop')
+        .then(() => rewardUser(REWARD_POPUP, 'Popup Ad'))
         .catch((e) => {
           console.error('Popup ad error:', e);
           showToast('Could not play popup ad.', 'error');
@@ -402,15 +1060,144 @@
         });
     }
 
-    function resetDemoData() {
-      if (confirm('Reset your points and history?')) {
-        points = 0;
-        history = [];
-        localStorage.removeItem('user_points');
-        localStorage.removeItem('reward_history');
-        updateUI();
+    // Google Sign-In
+    btnGoogleSignIn.addEventListener('click', async () => {
+      clearAuthError();
+      btnGoogleSignIn.disabled = true;
+      btnGoogleSignIn.querySelector('span').textContent = 'Connecting to Google...';
+
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+        await signInWithPopup(auth, googleProvider);
+        showToast('Signed in with Google!', 'success');
+      } catch (err) {
+        showAuthError(friendlyAuthError(err));
+      } finally {
+        btnGoogleSignIn.disabled = false;
+        btnGoogleSignIn.querySelector('span').textContent = 'Continue with Google';
       }
-    }
+    });
+
+    // Email Tabs & Password Toggles
+    document.getElementById('tabSignIn').addEventListener('click', () => switchAuthMode('signin'));
+    document.getElementById('tabSignUp').addEventListener('click', () => switchAuthMode('signup'));
+
+    document.querySelectorAll('.toggle-pw').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    });
+
+    // Email Sign In
+    document.getElementById('signInForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAuthError();
+
+      const email = document.getElementById('signinEmail').value.trim();
+      const password = document.getElementById('signinPassword').value;
+      const btn = document.getElementById('btnSignInSubmit');
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById('signInForm').reset();
+        showToast('Signed in!', 'success');
+      } catch (err) {
+        showAuthError(friendlyAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In with Email';
+      }
+    });
+
+    // Email Sign Up
+    document.getElementById('signUpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAuthError();
+
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+      const confirm = document.getElementById('signupConfirm').value;
+
+      if (name.length < 2) return showAuthError('Username must be at least 2 characters.');
+      if (password.length < 6) return showAuthError('Password must be at least 6 characters.');
+      if (password !== confirm) return showAuthError('Passwords do not match.');
+
+      const btn = document.getElementById('btnSignUpSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        await loadOrCreateUserDoc(cred.user, name);
+        document.getElementById('signUpForm').reset();
+        showToast(`Welcome, ${name}!`, 'success');
+        renderDashboard();
+      } catch (err) {
+        showAuthError(friendlyAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    });
+
+    // Guest & Sign Out
+    document.getElementById('btnGuest').addEventListener('click', () => {
+      localStorage.setItem(GUEST_MODE_KEY, '1');
+      loadGuestState();
+    });
+
+    document.getElementById('btnGuestSignIn').addEventListener('click', () => {
+      localStorage.removeItem(GUEST_MODE_KEY);
+      isGuest = false;
+      switchAuthMode('signin');
+      showAuthScreen();
+    });
+
+    document.getElementById('btnSignOut').addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        localStorage.setItem('user_points', '0');
+        showToast('Signed out.', 'success');
+      } catch {
+        showToast('Error signing out.', 'error');
+      }
+    });
+
+    document.getElementById('btnInterstitial').addEventListener('click', watchInterstitial);
+    document.getElementById('btnPopup').addEventListener('click', watchPopup);
+    document.getElementById('btnClearHistory').addEventListener('click', clearHistory);
+
+    // Auth State Observer
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        isGuest = false;
+        currentUser = user;
+        try {
+          await loadOrCreateUserDoc(user);
+          renderDashboard();
+        } catch (err) {
+          console.error('Firestore load error:', err);
+          showToast('Signed in, but Firestore failed to load. Check database & rules.', 'error');
+          renderDashboard();
+        }
+      } else if (localStorage.getItem(GUEST_MODE_KEY) === '1') {
+        loadGuestState();
+      } else {
+        currentUser = null;
+        currentPoints = 0;
+        currentHistory = [];
+        showAuthScreen();
+      }
+    });
   </script>
 </body>
 </html>
