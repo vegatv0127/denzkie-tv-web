@@ -11,6 +11,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Player — Denzkie TV</title>
   <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
   <style>
     :root {
@@ -258,7 +259,7 @@
 </head>
 <body>
   <div class="player-stage controls-visible" id="playerStage">
-    <video id="videoEl" playsinline autoplay></video>
+    <video id="videoEl" playsinline autoplay preload="auto"></video>
     <div class="scrim-layer"></div>
 
     <div class="caption-overlay loc-bottom" id="captionOverlay">
@@ -458,6 +459,12 @@
       resizeIdx: 0, showRemaining: false, locked: false, userExitedFs: false,
       hideTimer: null, toastTimer: null, osdTimer: null, sleepTimer: null,
       autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, isDraggingSeek: false,
+      streamCache: new Map(),
+      prefetchedKeys: new Set(),
+      pendingSubConfig: null,
+      subFetchController: null,
+      subFallbackTimer: null,
+      startupWatchdog: null,
     };
 
     const stage = document.getElementById('playerStage'), video = document.getElementById('videoEl');
@@ -676,7 +683,14 @@
       }
       document.getElementById('timeDuration').textContent = state.showRemaining && dur > 0 ? `-${fmtTime(Math.max(0, dur - cur))}` : fmtTime(dur);
       if (dur > 0 && video.buffered.length > 0) {
-        document.getElementById('seekBuffer').style.width = `${Math.min(100, (video.buffered.end(video.buffered.length - 1) / dur) * 100)}%`;
+        let maxBuf = 0;
+        for (let i = 0; i < video.buffered.length; i++) {
+          if (video.buffered.start(i) <= cur + 1 && video.buffered.end(i) > maxBuf) {
+            maxBuf = video.buffered.end(i);
+          }
+        }
+        if (!maxBuf) maxBuf = video.buffered.end(video.buffered.length - 1);
+        document.getElementById('seekBuffer').style.width = `${Math.min(100, (maxBuf / dur) * 100)}%`;
       }
     }
 
@@ -826,6 +840,7 @@
       else ov.classList.remove('show');
     }
     function openSubModal() {
+      flushPendingSubtitles();
       const settingsRow = `
         <button class="menu-row" onclick="openCaptionSettingsModal()">
           <div class="menu-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
@@ -973,7 +988,7 @@
       document.getElementById('autoNextCard').classList.remove('show');
     }
 
-    /* STREAM LOADER */
+    /* STREAM LOADER + CACHE + PREFETCH */
     function updateQueueButtons() {
       const hasQ = state.queue.length > 1 && state.queueIdx >= 0;
       document.getElementById('episodesCtrlBtn').style.display = hasQ ? 'inline-flex' : 'none';
@@ -1012,6 +1027,45 @@
     const customHeaderKeysOf = s => Object.keys(s.headers || {}).filter(k => k.toLowerCase() !== 'user-agent');
     const isHlsStream = s => ['m3u8','hls'].includes(String(s?.type||'').toLowerCase()) || String(s?.type||'').toLowerCase().includes('mpegurl') || /\.m3u8(\?|#|$)/i.test(String(s?.link||''));
 
+    function sortStreamsFast(streams) {
+      const rank = s => {
+        const sl = String(s.link||'').toLowerCase(), st = String(s.type||'').toLowerCase(), direct = customHeaderKeysOf(s).length === 0;
+        if (String(s.server||'').toLowerCase().includes('download only')) return 99;
+        if (direct && (st === 'mp4' || sl.includes('.mp4'))) return 0;
+        if (direct && (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8'))) return 1;
+        if (direct) return 2;
+        if (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8')) return 3;
+        if (st === 'mp4' || sl.includes('.mp4')) return 4;
+        return 5;
+      };
+      const qPref = s => {
+        const q = `${s.quality || ""} ${s.server || ""}`.toLowerCase();
+        if (q.includes("720")) return 0;
+        if (q.includes("480")) return 1;
+        return 2;
+      };
+      return (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
+    }
+
+    async function fetchStreamsCached(provider, link, type) {
+      const key = `${provider}::${type}::${link}`;
+      if (state.streamCache.has(key)) return state.streamCache.get(key);
+      const { streams } = await api(`/api/streams?provider=${encodeURIComponent(provider)}&link=${encodeURIComponent(link)}&type=${encodeURIComponent(type)}`);
+      const sorted = sortStreamsFast(streams);
+      if (sorted.length) state.streamCache.set(key, sorted);
+      return sorted;
+    }
+
+    function prefetchNextEpisode() {
+      if (state.queueIdx < 0 || state.queueIdx + 1 >= state.queue.length) return;
+      const next = state.queue[state.queueIdx + 1];
+      if (!next || !next.link) return;
+      const key = `${next.provider}::${next.type}::${next.link}`;
+      if (state.streamCache.has(key) || state.prefetchedKeys.has(key)) return;
+      state.prefetchedKeys.add(key);
+      fetchStreamsCached(next.provider, next.link, next.type).catch(() => {});
+    }
+
     async function loadCurrentStream() {
       updateQueueButtons(); state.triedStreams.clear();
       autoNextArmed = false;
@@ -1023,65 +1077,101 @@
       setBuffering(true, 'Extracting stream links...');
       if (!state.provider || !state.link) { setBuffering(false); document.getElementById('playerStatus').textContent = 'Missing stream link'; return; }
       try {
-        const { streams } = await api(`/api/streams?provider=${encodeURIComponent(state.provider)}&link=${encodeURIComponent(state.link)}&type=${encodeURIComponent(state.type)}`);
-        const rank = s => {
-          const sl = String(s.link||'').toLowerCase(), st = String(s.type||'').toLowerCase(), direct = customHeaderKeysOf(s).length === 0;
-          if (String(s.server||'').toLowerCase().includes('download only')) return 99;
-          if (direct && (st === 'mp4' || sl.includes('.mp4'))) return 0;
-          if (direct && (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8'))) return 1;
-          if (direct) return 2;
-          if (st === 'm3u8' || st === 'hls' || sl.includes('.m3u8')) return 3;
-          if (st === 'mp4' || sl.includes('.mp4')) return 4;
-          return 5;
-        };
-        const qPref = s => {
-          const q = `${s.quality || ""} ${s.server || ""}`.toLowerCase();
-          if (q.includes("720")) return 0;
-          if (q.includes("480")) return 1;
-          return 2;
-        };
-        state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
+        state.streams = await fetchStreamsCached(state.provider, state.link, state.type);
         if (!state.streams.length) { setBuffering(false); document.getElementById('playerStatus').textContent = 'No streams returned'; return; }
-
         selectStream(0);
       } catch (e) { setBuffering(false); document.getElementById('playerStatus').textContent = `Error: ${e.message}`; }
     }
 
+    /* DEFERRED, PRIORITIZED & NON-BLOCKING SUBTITLE LOADER */
     const srtToVtt = srt => 'WEBVTT\n\n' + srt.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-    async function loadSubtitles(subtitles = [], headers = {}) {
+    const isEnglishSub = sub => {
+      const lang = String(sub?.language || '').trim().toLowerCase();
+      const label = String(sub?.title || '').trim().toLowerCase();
+      return /^en([-_]|$)|^eng$/i.test(lang) || /\b(english|eng)\b/i.test(lang) || /\b(english|eng)\b/i.test(label);
+    };
+
+    function scheduleSubtitles(subtitles = [], headers = {}) {
+      if (state.subFetchController) { state.subFetchController.abort(); state.subFetchController = null; }
+      clearTimeout(state.subFallbackTimer);
       state.parsedSubs = []; state.activeSubIdx = -1;
       document.getElementById('subLabel').textContent = 'Subtitles';
       renderCaptionCue();
-      const hParam = encodeHeaders(headers);
-      for (let i = 0; i < subtitles.length; i++) {
-        const sub = subtitles[i];
-        if (!sub?.uri) continue;
-        try {
-          const res = await fetch(`/api/proxy?url=${encodeURIComponent(sub.uri)}${hParam}`);
-          if (!res.ok) continue;
-          const raw = await res.text();
-          const vtt = raw.trimStart().startsWith('WEBVTT') ? raw : srtToVtt(raw);
-          const cues = parseVttCues(vtt);
-          if (cues.length) state.parsedSubs.push({ label: sub.title || sub.language || `Sub ${i+1}`, language: sub.language || 'en', cues });
-        } catch {}
+      state.pendingSubConfig = subtitles.length ? { subtitles, headers } : null;
+      if (subtitles.length) {
+        // Fallback in case video metadata takes >2.5s
+        state.subFallbackTimer = setTimeout(flushPendingSubtitles, 2500);
       }
-      const engIdx = state.parsedSubs.findIndex(sub => {
-        const lang = String(sub.language || "").trim().toLowerCase();
-        const label = String(sub.label || "").trim().toLowerCase();
-        return /^en([-_]|$)|^eng$/i.test(lang) || / english | eng /i.test(lang) || / english | eng /i.test(label);
+    }
+
+    async function flushPendingSubtitles() {
+      const cfg = state.pendingSubConfig;
+      if (!cfg) return;
+      state.pendingSubConfig = null;
+      clearTimeout(state.subFallbackTimer);
+
+      const ac = new AbortController();
+      state.subFetchController = ac;
+      const hParam = encodeHeaders(cfg.headers);
+
+      // Prioritize English tracks first so user sees subs immediately
+      const ordered = cfg.subtitles
+        .filter(s => s && s.uri)
+        .map((s, idx) => ({ s, idx, eng: isEnglishSub(s) }))
+        .sort((a, b) => (b.eng ? 1 : 0) - (a.eng ? 1 : 0) || a.idx - b.idx);
+
+      let autoSelectedEng = false;
+      // Fetch in small batches of 2 so video buffering keeps full bandwidth
+      for (let i = 0; i < ordered.length; i += 2) {
+        if (ac.signal.aborted) return;
+        const batch = ordered.slice(i, i + 2);
+        await Promise.all(batch.map(async ({ s, idx }) => {
+          try {
+            const res = await fetch(`/api/proxy?url=${encodeURIComponent(s.uri)}${hParam}`, { signal: ac.signal });
+            if (!res.ok) return;
+            const raw = await res.text();
+            if (ac.signal.aborted) return;
+            const vtt = raw.trimStart().startsWith('WEBVTT') ? raw : srtToVtt(raw);
+            const cues = parseVttCues(vtt);
+            if (!cues.length) return;
+            const subObj = { label: s.title || s.language || `Sub ${idx + 1}`, language: s.language || 'en', cues };
+            const newIdx = state.parsedSubs.push(subObj) - 1;
+            if (!autoSelectedEng && state.activeSubIdx === -1 && isEnglishSub(s)) {
+              autoSelectedEng = true;
+              selectSubtitle(newIdx);
+            }
+          } catch {}
+        }));
+      }
+    }
+
+    function pickDefaultHlsLevel(levels) {
+      if (!Array.isArray(levels) || levels.length <= 1) return -1;
+      const i720 = levels.findIndex(l => l.height === 720);
+      if (i720 !== -1) return i720;
+      const i480 = levels.findIndex(l => l.height === 480);
+      if (i480 !== -1) return i480;
+      let bestIdx = -1, bestDiff = Infinity;
+      levels.forEach((l, i) => {
+        if (l.height && l.height >= 400 && l.height <= 760) {
+          const d = Math.abs(l.height - 720);
+          if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+        }
       });
-      selectSubtitle(engIdx !== -1 ? engIdx : -1);
+      return bestIdx;
     }
 
     function selectStream(idx, opts = {}) {
       const s = state.streams[idx];
       if (!s) return;
+      clearTimeout(state.startupWatchdog);
       state.activeStreamIdx = idx; state.triedStreams.add(idx); state.hlsLevels = []; state.selectedLevel = -1;
       document.getElementById('serverLabel').textContent = s.server || 'Server';
 
       video.onerror = null; video.onloadedmetadata = null;
-      video.pause(); video.removeAttribute('src'); video.load();
+      video.pause();
       if (state.hls) { state.hls.destroy(); state.hls = null; }
+      video.removeAttribute('src');
 
       const isHls = opts.forceHls ? true : (opts.forceNative ? false : isHlsStream(s));
       const isMixed = location.protocol === 'https:' && /^http:\/\//i.test(s.link || '');
@@ -1094,6 +1184,7 @@
       let failed = false;
       const handleFail = reason => {
         if (failed) return; failed = true;
+        clearTimeout(state.startupWatchdog);
         if (!needsProxy && !opts.forceProxy) { selectStream(idx, { ...opts, forceProxy: true }); return; }
         if (!isHls && !opts.triedHlsFlip && window.Hls && Hls.isSupported()) { selectStream(idx, { ...opts, forceProxy: true, forceHls: true, triedHlsFlip: true }); return; }
         if (isHls && !opts.triedNativeFlip) { selectStream(idx, { ...opts, forceProxy: true, forceNative: true, triedNativeFlip: true }); return; }
@@ -1102,38 +1193,54 @@
         setBuffering(false); document.getElementById('playerStatus').textContent = `Playback failed (${reason || 'error'}) — tap Server`; showControls();
       };
 
+      // Fail-fast watchdog if a server hangs before sending any video frames
+      state.startupWatchdog = setTimeout(() => {
+        if (video.readyState < 2 && state.streams[state.activeStreamIdx] === s) {
+          handleFail('timeout');
+        }
+      }, 10500);
+
       const startPlayback = () => {
-        if (savedTime > 5 && savedTime < (video.duration || Infinity) - 5) video.currentTime = savedTime;
+        clearTimeout(state.startupWatchdog);
+        if (savedTime > 5 && savedTime < (video.duration || Infinity) - 5 && Math.abs(video.currentTime - savedTime) > 3) {
+          video.currentTime = savedTime;
+        }
         applyVolume(state.volumePct); applyBrightness(state.brightness);
         video.play().catch(() => { setBuffering(false); showControls(); });
         if (!state.userExitedFs) enterFullscreenLandscape();
       };
 
       setBuffering(true, `Loading ${s.server || 'stream'}...`);
+      // Schedule subtitles to load right after video begins playing
+      scheduleSubtitles(s.subtitles || [], s.headers || {});
+
       if (isHls && window.Hls && Hls.isSupported()) {
         let rec = false;
-        state.hls = new Hls({ enableWorker: true, maxBufferLength: 30, manifestLoadingTimeOut: 15000, fragLoadingTimeOut: 20000 });
-        state.hls.loadSource(playUrl); state.hls.attachMedia(video);
+        state.hls = new Hls({
+          enableWorker: true,
+          autoStartLoad: false,
+          lowLatencyMode: false,
+          startFragPrefetch: true,
+          backBufferLength: 30,
+          maxBufferLength: 45,
+          maxMaxBufferLength: 90,
+          maxBufferHole: 0.5,
+          abrEwmaDefaultEstimate: 2500000,
+          manifestLoadingTimeOut: 8000,
+          manifestLoadingMaxRetry: 2,
+          manifestLoadingRetryDelay: 500,
+          levelLoadingTimeOut: 8000,
+          fragLoadingTimeOut: 12000,
+          fragLoadingMaxRetry: 3,
+          fragLoadingRetryDelay: 500
+        });
+        state.hls.loadSource(playUrl);
+        state.hls.attachMedia(video);
         state.hls.on(Hls.Events.ERROR, (_, d) => {
           if (!d.fatal) return;
           if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !rec) { rec = true; state.hls.recoverMediaError(); return; }
           handleFail(d.details || d.type);
         });
-        function pickDefaultHlsLevel(levels) {
-          if (!Array.isArray(levels) || levels.length <= 1) return -1;
-          const i720 = levels.findIndex(l => l.height === 720);
-          if (i720 !== -1) return i720;
-          const i480 = levels.findIndex(l => l.height === 480);
-          if (i480 !== -1) return i480;
-          let bestIdx = -1, bestDiff = Infinity;
-          levels.forEach((l, i) => {
-            if (l.height && l.height >= 400 && l.height <= 760) {
-              const d = Math.abs(l.height - 720);
-              if (d < bestDiff) { bestDiff = d; bestIdx = i; }
-            }
-          });
-          return bestIdx;
-        }
         state.hls.on(Hls.Events.MANIFEST_PARSED, (_, d) => {
           state.hlsLevels = d.levels || [];
           const defLvl = pickDefaultHlsLevel(state.hlsLevels);
@@ -1141,14 +1248,17 @@
             state.selectedLevel = defLvl;
             state.hls.currentLevel = defLvl;
           }
-          startPlayback();
+          // Start loading directly at savedTime to skip downloading 00:00
+          const startAt = savedTime > 5 ? savedTime : -1;
+          state.hls.startLoad(startAt);
         });
+        video.onloadedmetadata = startPlayback;
       } else {
         video.onerror = () => handleFail(({1:'Aborted',2:'Network error',3:'Decode error',4:'Format/CORS error'})[video.error?.code] || 'Media error');
         video.onloadedmetadata = startPlayback;
-        video.src = playUrl; video.load();
+        video.src = playUrl;
+        video.load();
       }
-      loadSubtitles(s.subtitles || [], s.headers || {});
     }
 
     const playSvg = '<path d="M8 5v14l11-7z"/>', pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
@@ -1161,10 +1271,22 @@
       clearTimeout(state.hideTimer);
       stage.classList.add('controls-visible');
     });
-    ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => setBuffering(false)));
+    ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => {
+      setBuffering(false);
+      if (ev === 'canplay' || ev === 'playing') clearTimeout(state.startupWatchdog);
+    }));
     video.addEventListener('waiting', () => { if (!video.paused) setBuffering(true, 'Buffering...'); });
 
-    video.addEventListener('playing', () => { autoNextArmed = true; }, { passive: true });
+    video.addEventListener('canplay', () => {
+      flushPendingSubtitles();
+    }, { passive: true });
+
+    video.addEventListener('playing', () => {
+      autoNextArmed = true;
+      flushPendingSubtitles();
+      prefetchNextEpisode();
+    }, { passive: true });
+
     video.addEventListener('ended', () => {
       if (!autoNextArmed) return;
       autoNextArmed = false;
