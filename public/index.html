@@ -63,6 +63,7 @@
       position: relative; height: 410px;
       border-bottom-left-radius: 28px; border-bottom-right-radius: 28px;
       overflow: hidden; background: var(--m3-surface-low); user-select: none;
+      touch-action: pan-y;
     }
     .hero-bg {
       position: absolute; inset: 0; width: 100%; height: 100%;
@@ -272,22 +273,53 @@
     }
     .glass-tab.active { color: #FFFFFF; font-weight: 600; }
 
-    /* SEARCH OVERLAY */
+    /* SEARCH OVERLAY & ENHANCED AUTO-SUGGESTIONS */
     .search-overlay { position: fixed; inset: 0; z-index: 75; background: var(--m3-background); display: none; flex-direction: column; }
     .search-overlay.open { display: flex; }
     .search-overlay-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
     .suggestions-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
     .suggestions-list:empty { display: none; }
+    .sug-header-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px 2px; font-size: 0.76rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px; color: var(--m3-on-surface-variant);
+    }
+    .sug-clear-recent { font-size: 0.75rem; color: var(--m3-primary); text-decoration: underline; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .quick-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--m3-surface-low); border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.84rem; font-weight: 600; color: var(--m3-on-surface);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .quick-chip:hover { background: var(--m3-surface-high); border-color: rgba(255,255,255,0.2); }
+    .quick-chip-del {
+      color: var(--m3-on-surface-variant); font-size: 0.78rem; padding: 0 2px;
+      border-radius: 50%; line-height: 1;
+    }
+    .quick-chip-del:hover { color: #ff8a80; }
     .suggestion-row {
       display: flex; align-items: center; gap: 12px; width: 100%;
-      padding: 12px 16px; border-radius: 20px; cursor: pointer;
+      padding: 10px 14px; border-radius: 18px; cursor: pointer;
       background: var(--m3-surface-low); color: var(--m3-on-surface);
-      text-align: left; transition: background 0.14s ease;
+      border: 1px solid transparent;
+      text-align: left; transition: background 0.14s ease, border-color 0.14s ease;
     }
-    .suggestion-row:hover, .suggestion-row:active { background: var(--m3-surface-high); }
-    .suggestion-icon { color: var(--m3-on-surface-variant); flex-shrink: 0; display: grid; place-items: center; }
-    .suggestion-title { flex: 1; min-width: 0; font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .suggestion-year { font-size: 0.78rem; color: var(--m3-on-surface-variant); margin-left: 6px; }
+    .suggestion-row:hover, .suggestion-row:active, .suggestion-row.focused {
+      background: var(--m3-surface-high);
+      border-color: rgba(255,255,255,0.16);
+    }
+    .suggestion-icon { color: var(--m3-on-surface-variant); flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 42px; }
+    .sug-thumb { width: 32px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--m3-surface-container); }
+    .sug-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .suggestion-title { font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sug-hl { background: transparent; color: var(--m3-primary); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+    .sug-sub { font-size: 0.74rem; color: var(--m3-on-surface-variant); display: flex; align-items: center; gap: 6px; }
+    .sug-badge {
+      font-size: 0.65rem; font-weight: 800; text-transform: uppercase;
+      padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.1); color: #fff;
+    }
     .suggestion-fill {
       width: 34px; height: 34px; border-radius: 17px; flex-shrink: 0;
       display: grid; place-items: center; color: var(--m3-on-surface-variant);
@@ -303,6 +335,16 @@
     .status { text-align: center; padding: 48px 16px; color: var(--m3-on-surface-variant); }
     .spinner { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.16); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* TOAST */
+    .app-toast {
+      position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(40px);
+      background: rgba(28, 28, 32, 0.94); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(16px); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; z-index: 95; opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease; box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+    }
+    .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* ============ DELETE / SELECTION STYLES ============ */
     .delete-btn {
@@ -381,6 +423,7 @@
 
       .glass-bar-overlay { display: none; }
       .hero-top { display: none; }
+      .app-toast { bottom: 28px; }
 
       /* Sleek Frosted Top Navigation */
       .desktop-topbar {
@@ -424,6 +467,7 @@
         backdrop-filter: blur(16px);
       }
       .desktop-tab {
+        display: inline-flex; align-items: center; gap: 6px;
         padding: 8px 18px; border-radius: 999px;
         font-size: 0.88rem; font-weight: 600;
         color: rgba(255,255,255,0.68);
@@ -434,6 +478,10 @@
         background: var(--m3-primary);
         color: var(--m3-on-primary);
         box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+      }
+      .desktop-earn-badge {
+        font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+        background: rgba(251, 191, 36, 0.18); color: #fbbf24;
       }
 
       .desktop-right { display: flex; align-items: center; gap: 12px; }
@@ -664,13 +712,16 @@
         <button class="desktop-tab" data-tab="search" onclick="switchTab('search')">Search</button>
         <button class="desktop-tab" data-tab="library" onclick="switchTab('library')">Library</button>
         <button class="desktop-tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
-        <button class="desktop-tab" data-tab="earn" onclick="location.href='/earn.html'">Earn</button>
+        <button class="desktop-tab" data-tab="earn" onclick="location.href='/earn.html'">
+          <span>Earn</span>
+          <span class="desktop-earn-badge" id="desktopEarnBadge">0 PTS</span>
+        </button>
       </nav>
     </div>
     <div class="desktop-right">
       <button class="desktop-provider-btn" onclick="openDrawer()" title="Switch Provider">
         <span class="desktop-provider-dot"></span>
-        <span class="desktop-provider-label" id="desktopProviderLabel">MovieBox Web</span>
+        <span class="desktop-provider-label" id="desktopProviderLabel">1Flex</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <button class="desktop-search-trigger" onclick="openHeroSearch()" aria-label="Quick Search">
@@ -733,7 +784,7 @@
       <div class="page-header">
         <form class="search-bar-box" action="javascript:void(0)" onsubmit="submitTabSearch(event)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--m3-on-surface-variant)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="tabSearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search movies & shows..." oninput="onSearchType('tab')" />
+          <input id="tabSearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search movies & shows..." oninput="onSearchType('tab')" onfocus="onSearchFocus('tab')" onkeydown="onSearchKeyDown(event, 'tab')" />
           <button type="button" class="search-clear-btn" id="tabClearBtn" onclick="clearSearchBox('tab')" aria-label="Clear">✕</button>
           <button type="submit" class="btn-tonal" style="border-radius:18px; padding:6px 14px;">Search</button>
         </form>
@@ -861,7 +912,7 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <form class="search-bar-box" action="javascript:void(0)" onsubmit="submitOverlaySearch(event)">
-        <input id="overlaySearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search in provider..." oninput="onSearchType('overlay')" />
+        <input id="overlaySearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search in provider..." oninput="onSearchType('overlay')" onfocus="onSearchFocus('overlay')" onkeydown="onSearchKeyDown(event, 'overlay')" />
         <button type="button" class="search-clear-btn" id="overlayClearBtn" onclick="clearSearchBox('overlay')" aria-label="Clear">✕</button>
         <button type="submit" class="btn-tonal" style="border-radius:18px; padding:6px 14px;">Go</button>
       </form>
@@ -872,6 +923,8 @@
       <div class="status" id="overlaySearchStatus" style="display:none;"></div>
     </div>
   </div>
+
+  <div class="app-toast" id="appToast"></div>
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/Zenda-Cross/vega-providers.git';
@@ -922,6 +975,16 @@
     const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
+    let appToastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('appToast');
+      if (!el) return;
+      clearTimeout(appToastTimer);
+      el.textContent = msg;
+      el.classList.add('show');
+      appToastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
     function mixHex(c1, c2, amt) {
       const p = v => [1,3,5].map(i => parseInt(v.slice(i, i+2), 16));
       const a = p(c1), b = p(c2);
@@ -963,17 +1026,18 @@
     window.addEventListener('scroll', syncTopbarState, { passive: true });
 
     function syncEarnPoints() {
+      const pts = parseInt(localStorage.getItem('user_points') || '0', 10);
+      const safePts = (isNaN(pts) ? 0 : pts).toLocaleString();
       const el = document.getElementById('settingsEarnPoints');
-      if (el) {
-        const pts = parseInt(localStorage.getItem('user_points') || '0', 10);
-        el.textContent = (isNaN(pts) ? 0 : pts).toLocaleString();
-      }
+      if (el) el.textContent = safePts;
+      const badge = document.getElementById('desktopEarnBadge');
+      if (badge) badge.textContent = `${safePts} PTS`;
     }
     window.addEventListener('pageshow', syncEarnPoints);
 
-    async function api(path) {
+    async function api(path, fetchOpts = {}) {
       const sep = path.includes('?') ? '&' : '?';
-      const r = await fetch(`${path}${sep}source=${encodeURIComponent(state.source)}`);
+      const r = await fetch(`${path}${sep}source=${encodeURIComponent(state.source)}`, fetchOpts);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Request failed');
       return j;
@@ -997,7 +1061,7 @@
       return `
         <div class="poster-card${selectableClass}${selectedClass}" data-key="${esc(key)}" ${selectable ? `onclick="toggleLibraryItemSelection(this.dataset.key)"` : `onclick="goToDetail(this.dataset.key)"`}>
           <div class="poster-box">
-            <img loading="lazy" src="${imgUrl(item.image)}" onerror="this.src='/logo.png'" alt="${esc(item.title)}" />
+            <img loading="lazy" src="${imgUrl(item.image)}" onerror="this.onerror=null;this.src='/logo.png'" alt="${esc(item.title)}" />
             ${showDelete ? `
               <button class="delete-btn" ${deleteAttr} onclick="event.stopPropagation(); deleteSingleItem(this.dataset.deleteKey)" aria-label="Delete">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
@@ -1055,16 +1119,15 @@
         const data = await api('/api/providers');
         state.providers = data.providers || [];
         const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const movieBoxWebProv =
-          state.providers.find(p => norm(p.value) === "movieboxweb" || norm(p.display_name) === "movieboxweb") ||
-          state.providers.find(p => norm(p.value).includes("movieboxweb") || norm(p.display_name).includes("movieboxweb")) ||
-          state.providers.find(p => norm(p.value) === "moviebox" || norm(p.display_name) === "moviebox") ||
-          state.providers.find(p => norm(p.value).includes("moviebox") || norm(p.display_name).includes("moviebox"));
-        const defProv = movieBoxWebProv || state.providers[0];
-        if (!localStorage.getItem("denzkie_default_movieboxweb") && movieBoxWebProv) {
-          state.provider = movieBoxWebProv.value;
+        const oneFlexProv =
+          state.providers.find(p => norm(p.value) === "1flex" || norm(p.display_name) === "1flex") ||
+          state.providers.find(p => norm(p.value).includes("1flex") || norm(p.display_name).includes("1flex")) ||
+          state.providers.find(p => norm(p.value).includes("oneflex") || norm(p.display_name).includes("oneflex"));
+        const defProv = oneFlexProv || state.providers[0];
+        if (!localStorage.getItem("denzkie_default_1flex") && oneFlexProv) {
+          state.provider = oneFlexProv.value;
           localStorage.setItem("denzkie_provider", state.provider);
-          localStorage.setItem("denzkie_default_movieboxweb", "1");
+          localStorage.setItem("denzkie_default_1flex", "1");
         } else if (!state.provider || !state.providers.some(p => p.value === state.provider)) {
           state.provider = defProv?.value || "";
         }
@@ -1244,6 +1307,7 @@
       }
       renderHomeRows();
       if (state.tab === 'library' && state.librarySub === 'history') renderLibrary();
+      showToast('Removed from Continue Watching');
     }
 
     function clearAllContinueWatching() {
@@ -1253,6 +1317,7 @@
       setStore('denzkie_history', filtered);
       renderHomeRows();
       if (state.tab === 'library' && state.librarySub === 'history') renderLibrary();
+      showToast('Continue Watching cleared');
     }
 
     /* ============ LIBRARY SELECTION & DELETION ============ */
@@ -1292,6 +1357,7 @@
       state.librarySelected = new Set();
       renderLibrary();
       if (state.tab === 'home') renderHomeRows();
+      showToast('Selected items deleted');
     }
 
     function clearAllLibraryItems() {
@@ -1304,10 +1370,12 @@
       state.librarySelected = new Set();
       renderLibrary();
       if (state.tab === 'home') renderHomeRows();
+      showToast('Cleared all items');
     }
 
     function scrollRow(btn, dir) { btn.parentElement.querySelector('.slider-track')?.scrollBy({ left: dir * 640, behavior: 'smooth' }); }
 
+    /* ============ HERO & SWIPE ============ */
     function resetHeroTimer() {
       clearInterval(state.heroTimer);
       if (state.heroes.length > 1) {
@@ -1338,6 +1406,25 @@
       if (!state.heroes.length) return;
       setHeroIndex((state.heroIdx + delta + state.heroes.length) % state.heroes.length);
     }
+
+    (function initHeroSwipe() {
+      const heroEl = document.getElementById('hero');
+      let startX = 0, startY = 0;
+      heroEl.addEventListener('touchstart', e => {
+        if (!e.touches.length) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      heroEl.addEventListener('touchend', e => {
+        if (!e.changedTouches.length || state.heroes.length < 2) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepHero(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    })();
+
     async function renderHero() {
       const hero = state.heroes[state.heroIdx];
       document.getElementById('heroDots').innerHTML = state.heroes.length > 1
@@ -1372,7 +1459,9 @@
         posterWrap.classList.toggle('show', isPortrait);
         heroEl.classList.toggle('poster-mode', isPortrait);
       };
+      bg.onerror = () => { bg.onerror = null; bg.src = '/logo.png'; };
       bg.src = uri;
+      posterImg.onerror = () => { posterImg.onerror = null; posterImg.src = '/logo.png'; };
       posterImg.src = uri;
 
       if (meta?.logo) {
@@ -1413,6 +1502,7 @@
       list = exists ? list.filter(x => x.link !== item.link) : [item, ...list];
       setStore('denzkie_watchlist', list);
       document.getElementById('heroLibBtn').textContent = exists ? '+' : '✓';
+      showToast(exists ? 'Removed from Watchlist' : 'Saved to Watchlist');
     }
 
     function openSeeAll(rIdx) {
@@ -1523,7 +1613,12 @@
         renderLibrary();
       }
       if (tab === 'settings') syncEarnPoints();
-      if (tab === 'search') setTimeout(() => document.getElementById('tabSearchInput').focus(), 60);
+      if (tab === 'search') {
+        setTimeout(() => {
+          document.getElementById('tabSearchInput').focus();
+          onSearchFocus('tab');
+        }, 60);
+      }
       window.scrollTo({ top: 0, behavior: 'instant' });
       syncTopbarState();
     }
@@ -1570,8 +1665,35 @@
       document.getElementById('libraryEmpty').style.display = list.length ? 'none' : 'block';
     }
 
-    /* ============ SEARCH ============ */
-    const suggestState = { tab: { timer: null, ac: null }, overlay: { timer: null, ac: null } };
+    /* ============ UPGRADED SEARCH & AUTO-SUGGESTIONS ============ */
+    const RECENT_SEARCHES_KEY = 'denzkie_recent_searches';
+    const suggestState = {
+      tab: { timer: null, ac: null, items: [], activeIdx: -1 },
+      overlay: { timer: null, ac: null, items: [], activeIdx: -1 }
+    };
+
+    function getRecentSearches() {
+      return getStore(RECENT_SEARCHES_KEY, []).filter(x => typeof x === 'string' && x.trim());
+    }
+
+    function saveRecentSearch(q) {
+      const clean = String(q || '').trim();
+      if (!clean) return;
+      const list = [clean, ...getRecentSearches().filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      setStore(RECENT_SEARCHES_KEY, list);
+    }
+
+    function removeRecentSearch(e, term, mode) {
+      e.stopPropagation();
+      const list = getRecentSearches().filter(x => x !== term);
+      setStore(RECENT_SEARCHES_KEY, list);
+      renderEmptySearchSuggestions(mode);
+    }
+
+    function clearRecentSearches(mode) {
+      localStorage.removeItem(RECENT_SEARCHES_KEY);
+      renderEmptySearchSuggestions(mode);
+    }
 
     function hideKeyboard(inputEl) {
       if (inputEl) inputEl.blur();
@@ -1582,7 +1704,10 @@
 
     function openHeroSearch() {
       document.getElementById("heroSearchOverlay").classList.add("open");
-      setTimeout(() => document.getElementById("overlaySearchInput").focus(), 80);
+      setTimeout(() => {
+        document.getElementById("overlaySearchInput").focus();
+        onSearchFocus('overlay');
+      }, 80);
     }
     function closeHeroSearch() {
       hideKeyboard(document.getElementById("overlaySearchInput"));
@@ -1592,46 +1717,247 @@
     function clearSearchBox(mode) {
       const isOv = mode === "overlay";
       const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
-      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
       const clrBtn = document.getElementById(isOv ? "overlayClearBtn" : "tabClearBtn");
       input.value = "";
-      sugEl.innerHTML = "";
       clrBtn.classList.remove("show");
+      suggestState[mode].items = [];
+      suggestState[mode].activeIdx = -1;
+      renderEmptySearchSuggestions(mode);
       input.focus();
+    }
+
+    function highlightMatch(title, query) {
+      const raw = String(title || '');
+      const q = String(query || '').trim();
+      if (!q) return esc(raw);
+      const idx = raw.toLowerCase().indexOf(q.toLowerCase());
+      if (idx === -1) return esc(raw);
+      return esc(raw.slice(0, idx)) +
+        '<mark class="sug-hl">' + esc(raw.slice(idx, idx + q.length)) + '</mark>' +
+        esc(raw.slice(idx + q.length));
+    }
+
+    function getLocalCatalogSuggestions(q) {
+      const needle = q.toLowerCase();
+      const out = [];
+      const seen = new Set();
+
+      const addIfMatch = (item, sourceLabel) => {
+        if (!item || !item.title) return;
+        const t = String(item.title).trim();
+        const k = t.toLowerCase();
+        if (!k.includes(needle) || seen.has(k)) return;
+        seen.add(k);
+        out.push({
+          title: t,
+          image: item.image || '',
+          type: item.type || 'movie',
+          year: item.year || '',
+          sourceLabel
+        });
+      };
+
+      for (const r of state.rows) {
+        for (const p of (r.posts || [])) {
+          addIfMatch(p, r.title || 'Catalog');
+          if (out.length >= 6) return out;
+        }
+      }
+      for (const item of state.itemMap.values()) {
+        addIfMatch(item, 'Catalog');
+        if (out.length >= 6) return out;
+      }
+      return out;
+    }
+
+    function renderEmptySearchSuggestions(mode) {
+      const isOv = mode === "overlay";
+      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
+      const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
+      if (input.value.trim().length > 0) return;
+
+      const recent = getRecentSearches();
+      const trending = [];
+      const seen = new Set(recent.map(x => x.toLowerCase()));
+      for (const r of state.rows) {
+        for (const p of (r.posts || [])) {
+          if (p.title && !seen.has(p.title.toLowerCase())) {
+            seen.add(p.title.toLowerCase());
+            trending.push(p.title);
+          }
+          if (trending.length >= 8) break;
+        }
+        if (trending.length >= 8) break;
+      }
+
+      let html = '';
+      if (recent.length) {
+        html += '<div class="sug-header-row"><span>Recent Searches</span><button type="button" class="sug-clear-recent" onclick="clearRecentSearches(\'' + mode + '\')">Clear</button></div>';
+        html += '<div class="quick-chips">' + recent.map(term =>
+          '<button type="button" class="quick-chip" data-title="' + esc(term) + '" onclick="pickSuggestion(this.dataset.title, \'' + mode + '\')">' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
+          '<span>' + esc(term) + '</span>' +
+          '<span class="quick-chip-del" data-term="' + esc(term) + '" onclick="removeRecentSearch(event, this.dataset.term, \'' + mode + '\')" aria-label="Remove">✕</span>' +
+          '</button>'
+        ).join('') + '</div>';
+      }
+
+      if (trending.length) {
+        html += '<div class="sug-header-row"><span>Popular in Provider</span></div>';
+        html += '<div class="quick-chips">' + trending.map(term =>
+          '<button type="button" class="quick-chip" data-title="' + esc(term) + '" onclick="pickSuggestion(this.dataset.title, \'' + mode + '\')">' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' +
+          '<span>' + esc(term) + '</span>' +
+          '</button>'
+        ).join('') + '</div>';
+      }
+
+      sugEl.innerHTML = html;
+      suggestState[mode].items = [];
+      suggestState[mode].activeIdx = -1;
+    }
+
+    function onSearchFocus(mode) {
+      const input = document.getElementById(mode === "overlay" ? "overlaySearchInput" : "tabSearchInput");
+      if (!input.value.trim()) {
+        renderEmptySearchSuggestions(mode);
+      }
+    }
+
+    function renderSuggestionRows(mode, list, query) {
+      const isOv = mode === "overlay";
+      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
+      suggestState[mode].items = list;
+      suggestState[mode].activeIdx = -1;
+
+      if (!list.length) {
+        sugEl.innerHTML = '';
+        return;
+      }
+
+      sugEl.innerHTML = list.slice(0, 10).map((item, idx) => {
+        const iconHtml = item.image
+          ? '<img class="sug-thumb" src="' + imgUrl(item.image) + '" onerror="this.style.display=\'none\'" alt="" />'
+          : '<span class="suggestion-icon">' + (item.type === "tv"
+              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.11-.9-2-2-2zm0 14H3V8h18v12z"/></svg>'
+              : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>') + '</span>';
+        const metaSub = [
+          item.type ? '<span class="sug-badge">' + esc(item.type) + '</span>' : '',
+          item.year ? '<span>' + esc(item.year) + '</span>' : '',
+          item.sourceLabel ? '<span>' + esc(item.sourceLabel) + '</span>' : ''
+        ].filter(Boolean).join('');
+
+        return '<div class="suggestion-row" data-idx="' + idx + '" data-title="' + esc(item.title) + '" onclick="pickSuggestion(this.dataset.title, \'' + mode + '\')">' +
+          iconHtml +
+          '<div class="sug-main">' +
+            '<div class="suggestion-title">' + highlightMatch(item.title, query) + '</div>' +
+            (metaSub ? '<div class="sug-sub">' + metaSub + '</div>' : '') +
+          '</div>' +
+          '<button type="button" class="suggestion-fill" data-title="' + esc(item.title) + '" onclick="fillSuggestion(event, this.dataset.title, \'' + mode + '\')" aria-label="Edit search">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 17L7 7M7 17V7h10"/></svg></button></div>';
+      }).join('');
+    }
+
+    function onSearchKeyDown(e, mode) {
+      const st = suggestState[mode];
+      if (!st.items.length) return;
+      const sugEl = document.getElementById(mode === "overlay" ? "overlaySuggestions" : "tabSuggestions");
+      const rows = sugEl.querySelectorAll('.suggestion-row');
+      if (!rows.length) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        st.activeIdx = (st.activeIdx + 1) % rows.length;
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        st.activeIdx = st.activeIdx <= 0 ? rows.length - 1 : st.activeIdx - 1;
+      } else if (e.key === 'Enter' && st.activeIdx >= 0 && rows[st.activeIdx]) {
+        e.preventDefault();
+        pickSuggestion(rows[st.activeIdx].dataset.title, mode);
+        return;
+      } else {
+        return;
+      }
+
+      rows.forEach((r, i) => r.classList.toggle('focused', i === st.activeIdx));
+      rows[st.activeIdx]?.scrollIntoView({ block: 'nearest' });
     }
 
     function onSearchType(mode) {
       const isOv = mode === "overlay";
       const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
-      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
       const clrBtn = document.getElementById(isOv ? "overlayClearBtn" : "tabClearBtn");
       const q = input.value.trim();
       clrBtn.classList.toggle("show", input.value.length > 0);
       clearTimeout(suggestState[mode].timer);
       if (suggestState[mode].ac) { suggestState[mode].ac.abort(); suggestState[mode].ac = null; }
-      if (q.length < 2) { sugEl.innerHTML = ""; return; }
+
+      if (!q) {
+        renderEmptySearchSuggestions(mode);
+        return;
+      }
+
+      // 1. Instant local matches while waiting for network
+      const localMatches = getLocalCatalogSuggestions(q);
+      if (localMatches.length) {
+        renderSuggestionRows(mode, localMatches, q);
+      }
+      if (q.length < 2) return;
 
       suggestState[mode].timer = setTimeout(async () => {
         const ac = new AbortController();
         suggestState[mode].ac = ac;
+        const merged = [...localMatches];
+        const seen = new Set(merged.map(x => x.title.toLowerCase()));
+
+        // 2. Fetch from /api/suggest
         try {
           const r = await fetch("/api/suggest?q=" + encodeURIComponent(q), { signal: ac.signal });
-          const j = await r.json();
-          const list = j.suggestions || [];
-          if (input.value.trim() !== q) return;
-          sugEl.innerHTML = list.slice(0, 10).map(item => {
-            const icon = item.type === "tv"
-              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.11-.9-2-2-2zm0 14H3V8h18v12z"/></svg>'
-              : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>';
-            const yr = item.year ? '<span class="suggestion-year">(' + esc(item.year) + ')</span>' : "";
-            return '<div class="suggestion-row" data-title="' + esc(item.title) + '" onclick="pickSuggestion(this.dataset.title, \'' + mode + '\')">' +
-              '<span class="suggestion-icon">' + icon + '</span>' +
-              '<span class="suggestion-title">' + esc(item.title) + yr + '</span>' +
-              '<button type="button" class="suggestion-fill" data-title="' + esc(item.title) + '" onclick="fillSuggestion(event, this.dataset.title, \'' + mode + '\')" aria-label="Edit search">' +
-              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 17L7 7M7 17V7h10"/></svg></button></div>';
-          }).join("");
-        } catch {}
-      }, 220);
+          if (r.ok) {
+            const j = await r.json();
+            for (const item of (j.suggestions || [])) {
+              const t = String(item.title || '').trim();
+              if (t && !seen.has(t.toLowerCase())) {
+                seen.add(t.toLowerCase());
+                merged.push({
+                  title: t,
+                  image: item.image || item.poster || '',
+                  type: item.type || '',
+                  year: item.year || '',
+                  sourceLabel: ''
+                });
+              }
+            }
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+
+        // 3. Fallback: live query against active provider if still few results
+        if (merged.length < 4 && state.provider) {
+          try {
+            const provRes = await api(`/api/posts?provider=${encodeURIComponent(state.provider)}&filter=&page=1&q=${encodeURIComponent(q)}`, { signal: ac.signal });
+            for (const p of (provRes.posts || []).slice(0, 8)) {
+              const t = String(p.title || '').trim();
+              if (t && !seen.has(t.toLowerCase())) {
+                seen.add(t.toLowerCase());
+                merged.push({
+                  title: t,
+                  image: p.image || '',
+                  type: p.type || '',
+                  year: p.year || '',
+                  sourceLabel: state.provider
+                });
+              }
+            }
+          } catch (err) {
+            if (err?.name === 'AbortError') return;
+          }
+        }
+
+        if (input.value.trim() !== q) return;
+        renderSuggestionRows(mode, merged, q);
+      }, 200);
     }
 
     function fillSuggestion(e, title, mode) {
@@ -1650,6 +1976,8 @@
       input.value = title;
       clrBtn.classList.add("show");
       sugEl.innerHTML = "";
+      suggestState[mode].items = [];
+      suggestState[mode].activeIdx = -1;
       hideKeyboard(input);
       runSearch(title, isOv ? "overlaySearchGrid" : "searchGrid", isOv ? "overlaySearchStatus" : "searchStatus");
     }
@@ -1657,6 +1985,7 @@
     async function runSearch(query, gridId, statusId) {
       const grid = document.getElementById(gridId), st = document.getElementById(statusId);
       if (!query) return;
+      saveRecentSearch(query);
       st.style.display = "flex"; st.style.justifyContent = "center"; st.innerHTML = '<div class="spinner"></div>';
       grid.innerHTML = "";
       try {
@@ -1672,6 +2001,8 @@
       e.preventDefault();
       const input = document.getElementById("overlaySearchInput");
       document.getElementById("overlaySuggestions").innerHTML = "";
+      suggestState.overlay.items = [];
+      suggestState.overlay.activeIdx = -1;
       hideKeyboard(input);
       runSearch(input.value.trim(), "overlaySearchGrid", "overlaySearchStatus");
     }
@@ -1680,6 +2011,8 @@
       e.preventDefault();
       const input = document.getElementById("tabSearchInput");
       document.getElementById("tabSuggestions").innerHTML = "";
+      suggestState.tab.items = [];
+      suggestState.tab.activeIdx = -1;
       hideKeyboard(input);
       runSearch(input.value.trim(), "searchGrid", "searchStatus");
     }
@@ -1707,8 +2040,12 @@
       localStorage.removeItem('denzkie_progress');
       renderHomeRows();
       if (state.tab === 'library') renderLibrary();
+      showToast('History cleared');
     }
-    function clearProgress() { localStorage.removeItem('denzkie_progress'); }
+    function clearProgress() {
+      localStorage.removeItem('denzkie_progress');
+      showToast('Playback progress cleared');
+    }
 
     init();
   </script>
