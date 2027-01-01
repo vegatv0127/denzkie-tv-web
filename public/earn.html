@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watch Ads & Earn Points</title>
+
+  <!-- Ad Network SDK -->
+  <script src="https://libtl.com/sdk.js" data-zone="12617177" data-sdk="show_12617177"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .balance-box {
+      background: linear-gradient(135deg, #1e3a8a, #0f172a);
+      border: 1px solid #3b82f644;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .balance-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .balance-value {
+      font-size: 2.75rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .balance-value span {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ad-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .ad-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ad-info h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .ad-info p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .history-section h4 {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .history-item .pts {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .empty-history {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: white;
+      border: 1px solid var(--card-border);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { border-color: var(--accent); }
+    .toast.error { border-color: var(--danger); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>Watch & Earn</h1>
+      <p>Complete short ads to collect reward points</p>
+    </div>
+
+    <div class="balance-box">
+      <div class="balance-label">Your Total Balance</div>
+      <div class="balance-value" id="pointsDisplay">0 <span>PTS</span></div>
+    </div>
+
+    <div class="ad-actions">
+      <!-- Rewarded Interstitial -->
+      <div class="ad-card">
+        <div class="ad-info">
+          <h3>Interstitial Video Ad</h3>
+          <p>Watch full ad &bull; Earn <strong>+10 PTS</strong></p>
+        </div>
+        <button class="btn btn-primary" id="btnInterstitial" onclick="watchInterstitial()">
+          Watch Ad
+        </button>
+      </div>
+
+      <!-- Rewarded Popup -->
+      <div class="ad-card">
+        <div class="ad-info">
+          <h3>Rewarded Popup Ad</h3>
+          <p>Quick popup ad &bull; Earn <strong>+5 PTS</strong></p>
+        </div>
+        <button class="btn btn-accent" id="btnPopup" onclick="watchPopup()">
+          Watch Pop
+        </button>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <h4>
+        Recent Rewards
+        <button class="clear-btn" onclick="resetDemoData()">Reset</button>
+      </h4>
+      <ul class="history-list" id="historyList">
+        <li class="empty-history">No ads watched yet.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const REWARD_INTERSTITIAL = 10;
+    const REWARD_POPUP = 5;
+
+    let points = parseInt(localStorage.getItem('user_points') || '0', 10);
+    let history = JSON.parse(localStorage.getItem('reward_history') || '[]');
+
+    const pointsDisplay = document.getElementById('pointsDisplay');
+    const historyList = document.getElementById('historyList');
+    const btnInterstitial = document.getElementById('btnInterstitial');
+    const btnPopup = document.getElementById('btnPopup');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimeout;
+
+    updateUI();
+
+    function updateUI() {
+      pointsDisplay.innerHTML = `${points.toLocaleString()} <span>PTS</span>`;
+
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="empty-history">No ads watched yet.</li>';
+        return;
+      }
+
+      historyList.innerHTML = history
+        .slice(0, 10)
+        .map(item => `
+          <li class="history-item">
+            <span>${item.type} &bull; ${item.time}</span>
+            <span class="pts">+${item.amount} PTS</span>
+          </li>
+        `)
+        .join('');
+    }
+
+    function rewardUser(amount, adType) {
+      points += amount;
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      history.unshift({
+        type: adType,
+        amount: amount,
+        time: now
+      });
+
+      history = history.slice(0, 20);
+
+      localStorage.setItem('user_points', points.toString());
+      localStorage.setItem('reward_history', JSON.stringify(history));
+
+      updateUI();
+      showToast(`You earned +${amount} points!`, 'success');
+    }
+
+    function setButtonsDisabled(disabled) {
+      btnInterstitial.disabled = disabled;
+      btnPopup.disabled = disabled;
+    }
+
+    function showToast(message, type = 'success') {
+      clearTimeout(toastTimeout);
+      toastEl.textContent = message;
+      toastEl.className = `toast show ${type}`;
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 3000);
+    }
+
+    // 1. Rewarded Interstitial
+    function watchInterstitial() {
+      if (typeof show_12617177 !== 'function') {
+        showToast('Ad SDK is still loading or blocked by an ad blocker.', 'error');
+        return;
+      }
+
+      setButtonsDisabled(true);
+      btnInterstitial.textContent = 'Loading...';
+
+      show_12617177()
+        .then(() => {
+          rewardUser(REWARD_INTERSTITIAL, 'Interstitial Ad');
+        })
+        .catch((err) => {
+          console.error('Interstitial ad error:', err);
+          showToast('Ad failed to load or was closed early.', 'error');
+        })
+        .finally(() => {
+          setButtonsDisabled(false);
+          btnInterstitial.textContent = 'Watch Ad';
+        });
+    }
+
+    // 2. Rewarded Popup
+    function watchPopup() {
+      if (typeof show_12617177 !== 'function') {
+        showToast('Ad SDK is still loading or blocked by an ad blocker.', 'error');
+        return;
+      }
+
+      setButtonsDisabled(true);
+      btnPopup.textContent = 'Loading...';
+
+      show_12617177('pop')
+        .then(() => {
+          rewardUser(REWARD_POPUP, 'Popup Ad');
+        })
+        .catch((e) => {
+          console.error('Popup ad error:', e);
+          showToast('Could not play popup ad.', 'error');
+        })
+        .finally(() => {
+          setButtonsDisabled(false);
+          btnPopup.textContent = 'Watch Pop';
+        });
+    }
+
+    function resetDemoData() {
+      if (confirm('Reset your points and history?')) {
+        points = 0;
+        history = [];
+        localStorage.removeItem('user_points');
+        localStorage.removeItem('reward_history');
+        updateUI();
+      }
+    }
+  </script>
+</body>
+</html>
