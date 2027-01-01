@@ -254,14 +254,14 @@
     }
     .glass-bar {
       pointer-events: auto; position: relative; display: flex; align-items: center;
-      width: min(304px, calc(100vw - 32px)); height: 64px; padding: 5px; border-radius: 32px;
+      width: min(360px, calc(100vw - 32px)); height: 64px; padding: 5px; border-radius: 32px;
       background: linear-gradient(180deg, rgba(44, 44, 48, 0.56), rgba(22, 22, 26, 0.72));
       backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
       border: 1px solid var(--glass-border); box-shadow: 0 8px 28px rgba(0,0,0,0.52);
     }
     .glass-lens {
       position: absolute; top: 5px; bottom: 5px; left: 5px;
-      width: calc((100% - 10px) / 4); border-radius: 27px;
+      width: calc((100% - 10px) / 5); border-radius: 27px;
       background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.1);
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
     }
@@ -664,6 +664,7 @@
         <button class="desktop-tab" data-tab="search" onclick="switchTab('search')">Search</button>
         <button class="desktop-tab" data-tab="library" onclick="switchTab('library')">Library</button>
         <button class="desktop-tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
+        <button class="desktop-tab" data-tab="earn" onclick="location.href='/earn.html'">Earn</button>
       </nav>
     </div>
     <div class="desktop-right">
@@ -790,6 +791,15 @@
         </div>
         <div class="settings-card">
           <div>
+            <h3>Earn Points</h3>
+            <div class="settings-desc">Watch short ads to collect reward points. Current balance: <strong id="settingsEarnPoints">0</strong> PTS</div>
+          </div>
+          <div>
+            <button class="btn-pill" style="height:40px; padding:0 18px; font-size:0.86rem;" onclick="location.href='/earn.html'">Go to Earn Page</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div>
             <h3>Provider Source URL</h3>
             <div class="settings-desc">GitHub or raw manifest provider repository URL.</div>
             <input class="m3-input" id="sourceInput" style="margin-bottom:12px;" />
@@ -831,6 +841,10 @@
       <button class="glass-tab" data-tab="settings" onclick="switchTab('settings')">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Settings</span>
+      </button>
+      <button class="glass-tab" data-tab="earn" onclick="location.href='/earn.html'">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"/><path d="M12 6.5v11"/></svg>
+        <span>Earn</span>
       </button>
     </div>
   </nav>
@@ -948,6 +962,15 @@
     }
     window.addEventListener('scroll', syncTopbarState, { passive: true });
 
+    function syncEarnPoints() {
+      const el = document.getElementById('settingsEarnPoints');
+      if (el) {
+        const pts = parseInt(localStorage.getItem('user_points') || '0', 10);
+        el.textContent = (isNaN(pts) ? 0 : pts).toLocaleString();
+      }
+    }
+    window.addEventListener('pageshow', syncEarnPoints);
+
     async function api(path) {
       const sep = path.includes('?') ? '&' : '?';
       const r = await fetch(`${path}${sep}source=${encodeURIComponent(state.source)}`);
@@ -1020,6 +1043,7 @@
     async function init() {
       applySeed(state.seed);
       syncTopbarState();
+      syncEarnPoints();
       document.getElementById('sourceInput').value = state.source;
       renderHomeSkeletons();
 
@@ -1211,7 +1235,6 @@
       hist = hist.filter(x => !(x.link === item.link && (x.provider || state.provider) === prov));
       if (hist.length === before) return;
       setStore('denzkie_history', hist);
-      // Also clear playback progress for that item
       let prog = getStore('denzkie_progress', {});
       if (prog && typeof prog === 'object') {
         const progKey = `${prov}::${item.link}`;
@@ -1257,7 +1280,6 @@
       }).filter(Boolean));
       list = list.filter(x => !toDelete.has(x.link));
       setStore(storeKey, list);
-      // If history, also clear progress
       if (state.librarySub === 'history') {
         let prog = getStore('denzkie_progress', {});
         if (prog && typeof prog === 'object') {
@@ -1500,6 +1522,7 @@
         state.librarySelected = new Set();
         renderLibrary();
       }
+      if (tab === 'settings') syncEarnPoints();
       if (tab === 'search') setTimeout(() => document.getElementById('tabSearchInput').focus(), 60);
       window.scrollTo({ top: 0, behavior: 'instant' });
       syncTopbarState();
